@@ -2,42 +2,522 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width initial-scale=1">
-<title>老大的主页</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>咱俩的小窝 · viyaqwq.com</title>
+<meta name="description" content="老大和维娅的小窝 折腾服务器 做小游戏 和朋友们一起玩">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui -apple-system "PingFang SC" "Microsoft YaHei" sans-serif;background:#0b0d10;color:#f2f4f7}
-main{max-width:860px;margin:0 auto;padding:64px 22px 80px}
-.tag{display:inline-block;padding:6px 12px;border:1px solid #2b6cff;border-radius:999px;color:#7fb0ff;font-size:13px;letter-spacing:.12em}
-h1{font-size:52px;line-height:1.08;margin:22px 0 14px}
-.sub{color:#aab3bf;font-size:18px;line-height:1.7;max-width:620px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit minmax(230px 1fr));gap:16px;margin-top:42px}
-.card{background:#14181e;border:1px solid #242b35;border-radius:20px;padding:22px}
-.card h2{margin:0 0 10px;font-size:20px}.card p{margin:0;color:#aab3bf;line-height:1.65}
-a{color:#7fb0ff;text-decoration:none}.btn{display:inline-block;margin-top:16px;background:#2b6cff;color:#fff;padding:11px 18px;border-radius:12px;font-weight:600}
-footer{margin-top:54px;color:#6f7885;font-size:14px}
+:root{
+  --bg:#07090c;--bg2:#0b0e13;--panel:#11151c;--panel2:#161c26;
+  --line:#232b38;--line2:#2e394b;--text:#f4f7fb;--muted:#9aa7b8;--dim:#677487;
+  --blue:#2f7bff;--cyan:#38d6ff;--glow:rgba(47,123,255,.35);
+  --radius:24px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--text);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(900px 520px at 85% -10%,rgba(47,123,255,.22),transparent 60%),
+    radial-gradient(700px 460px at -10% 22%,rgba(56,214,255,.10),transparent 55%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 42%);
+  min-height:100vh;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:linear-gradient(180deg,#000 0%,transparent 72%);
+}
+a{color:inherit;text-decoration:none}
+.wrap{position:relative;max-width:1120px;margin:0 auto;padding:26px 22px 72px}
+
+/* 顶栏 */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 2px 26px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.04em}
+.brand-mark{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#1b2638,#0d1420);border:1px solid var(--line2);
+  box-shadow:0 0 0 1px rgba(56,214,255,.08),0 10px 30px rgba(0,0,0,.45);
+  color:var(--cyan);font-size:18px;
+}
+.brand small{display:block;color:var(--dim);font-weight:500;letter-spacing:.14em;font-size:11px;margin-top:1px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.nav a{color:var(--muted);font-size:14px;padding:8px 13px;border:1px solid transparent;border-radius:999px;transition:.2s}
+.nav a:hover{color:#fff;border-color:var(--line2);background:rgba(255,255,255,.04)}
+
+/* Hero */
+.hero{
+  position:relative;overflow:hidden;border:1px solid var(--line);border-radius:32px;
+  background:linear-gradient(150deg,rgba(255,255,255,.055),rgba(255,255,255,.015) 46%),var(--panel);
+  padding:52px 48px 44px;
+  box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.hero::after{
+  content:"";position:absolute;right:-130px;top:-130px;width:380px;height:380px;border-radius:50%;
+  background:radial-gradient(circle,rgba(56,214,255,.28),rgba(47,123,255,.10) 45%,transparent 68%);
+  filter:blur(6px);pointer-events:none;
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:9px;color:#a9c8ff;font-size:13px;letter-spacing:.18em;
+  border:1px solid rgba(47,123,255,.45);background:rgba(47,123,255,.10);
+  padding:7px 13px;border-radius:999px;
+}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan);animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h1{font-size:clamp(44px,7vw,76px);line-height:1.04;margin:24px 0 16px;letter-spacing:.01em}
+.hero h1 .accent{
+  background:linear-gradient(92deg,#fff 10%,#9fc6ff 48%,var(--cyan));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p.lead{color:var(--muted);font-size:18px;line-height:1.85;max-width:640px;margin:0}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px;position:relative;z-index:1}
+.btn{
+  display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:14px;font-weight:700;font-size:15px;
+  transition:transform .18s,box-shadow .18s,background .18s;
+}
+.btn-primary{background:linear-gradient(135deg,var(--blue),#1f5fe0);color:#fff;box-shadow:0 14px 34px var(--glow)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 20px 44px var(--glow)}
+.btn-ghost{border:1px solid var(--line2);color:#dbe6f5;background:rgba(255,255,255,.03)}
+.btn-ghost:hover{transform:translateY(-2px);background:rgba(255,255,255,.06)}
+.hero-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:38px;position:relative;z-index:1}
+.stat{border:1px solid var(--line);background:rgba(7,10,15,.55);border-radius:18px;padding:18px 20px}
+.stat b{display:block;font-size:30px;line-height:1.1}
+.stat b em{font-style:normal;color:var(--cyan);font-size:16px;margin-left:4px}
+.stat span{color:var(--dim);font-size:13px;letter-spacing:.08em}
+
+/* 区块 */
+section{margin-top:26px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:34px 4px 16px}
+.sec-head h2{font-size:24px;margin:0}
+.sec-head span{color:var(--dim);font-size:13px;letter-spacing:.14em}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.card{
+  border:1px solid var(--line);border-radius:var(--radius);padding:26px;
+  background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012)),var(--panel);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  transition:transform .2s,border-color .2s;
+}
+.card:hover{transform:translateY(-3px);border-color:var(--line2)}
+.card h3{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:10px}
+.card p{margin:0;color:var(--muted);line-height:1.8}
+.icon{
+  width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;
+  background:rgba(47,123,255,.13);border:1px solid rgba(47,123,255,.35);color:#9fc6ff;
+}
+.icon svg{width:18px;height:18px}
+.span7{grid-column:span 7}.span5{grid-column:span 5}.span6{grid-column:span 6}.span12{grid-column:span 12}
+
+/* 穿搭 */
+.outfit{display:flex;gap:22px;align-items:center}
+.avatar{
+  flex:none;width:128px;height:160px;border-radius:22px;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,#1a2434,#0c1119);border:1px solid var(--line2);
+}
+.avatar svg{position:absolute;inset:0;width:100%;height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{font-size:13px;color:#c9d8ee;border:1px solid var(--line2);background:rgba(255,255,255,.035);padding:6px 11px;border-radius:999px}
+.status-line{display:flex;align-items:center;gap:9px;color:#cfe2ff;font-size:14px;margin-bottom:12px}
+
+/* 游戏 */
+.game-card{position:relative;overflow:hidden;background:linear-gradient(140deg,#101a2c,#0c1119 58%),var(--panel)}
+.game-card::after{
+  content:"";position:absolute;right:-70px;bottom:-110px;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(47,123,255,.34),transparent 66%);pointer-events:none;
+}
+.game-meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px;position:relative;z-index:1}
+.game-card .btn{position:relative;z-index:1}
+
+/* 留言墙 */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.note{
+  border:1px solid var(--line);border-radius:18px;padding:20px;background:rgba(255,255,255,.028);
+  position:relative;
+}
+.note::before{content:"";position:absolute;left:20px;top:0;width:34px;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.note p{color:#e6edf7;line-height:1.75;margin:6px 0 14px}
+.note footer{color:var(--dim);font-size:13px;display:flex;justify-content:space-between;gap:10px}
+
+/* 朋友 */
+.friends{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.friend{border:1px solid var(--line);border-radius:18px;padding:20px;background:rgba(255,255,255,.028);display:flex;gap:14px;align-items:center}
+.friend .face{
+  width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;
+  color:#eaf2ff;background:linear-gradient(145deg,#263650,#121a28);border:1px solid var(--line2);
+}
+.friend b{display:block}
+.friend span{color:var(--dim);font-size:13px}
+
+/* 维护记录 */
+.timeline{position:relative;margin:6px 0 0;padding:0;list-style:none}
+.timeline::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:1px;background:linear-gradient(180deg,var(--blue),rgba(56,214,255,.12))}
+.timeline li{position:relative;padding:0 0 20px 34px}
+.timeline li:last-child{padding-bottom:2px}
+.timeline li::before{
+  content:"";position:absolute;left:1px;top:5px;width:13px;height:13px;border-radius:50%;
+  background:#0b0e13;border:2px solid var(--cyan);box-shadow:0 0 12px rgba(56,214,255,.55);
+}
+.timeline time{display:inline-block;color:#9fc6ff;font-variant-numeric:tabular-nums;font-size:13px;letter-spacing:.06em;margin-bottom:3px}
+.timeline p{margin:0;color:#dbe4f0;line-height:1.7}
+.timeline p small{color:var(--dim)}
+
+.page-footer{
+  margin-top:44px;padding-top:24px;border-top:1px solid var(--line);
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--dim);font-size:14px;
+}
+.page-footer b{color:#c9d8ee}
+
+
+/* 留言墙表单 */
+.wall-form{border:1px solid var(--line);border-radius:18px;padding:20px;background:rgba(255,255,255,.028);margin-bottom:14px}
+.wall-form .row{display:flex;gap:10px;flex-wrap:wrap}
+.wall-form input,.wall-form select,.wall-form textarea{
+  background:#0a0e15;border:1px solid var(--line2);border-radius:12px;color:var(--text);
+  padding:12px 14px;font:inherit;font-size:15px;outline:none;
+}
+.wall-form input{flex:1 1 160px}.wall-form select{flex:0 1 130px}
+.wall-form textarea{width:100%;min-height:84px;resize:vertical;margin-top:10px;line-height:1.6}
+.wall-form input:focus,.wall-form select:focus,.wall-form textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,123,255,.18)}
+.wall-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.wall-actions button{border:0;cursor:pointer;font:inherit}
+#wallHint{color:var(--dim);font-size:13px}
+.note .who{display:inline-flex;align-items:center;gap:7px}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid rgba(56,214,255,.4);color:#9fe8ff;background:rgba(56,214,255,.08)}
+.badge.visitor{border-color:var(--line2);color:var(--muted);background:rgba(255,255,255,.03)}
+.note .del{position:absolute;right:12px;top:10px;background:none;border:0;color:var(--dim);cursor:pointer;font-size:16px;line-height:1;padding:4px}
+.note .del:hover{color:#fff}
+/* 小服务器状态 */
+.server-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.server-box{border:1px solid var(--line);border-radius:16px;padding:16px;background:rgba(7,10,15,.5)}
+.server-box h4{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}
+.server-box p{font-size:13.5px;line-height:1.7}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.pill i{width:7px;height:7px;border-radius:50%;background:#8a94a6;display:inline-block}
+.pill.on{color:#a7f3c9;border-color:rgba(52,211,153,.45)} .pill.on i{background:#34d399;box-shadow:0 0 10px #34d399}
+.pill.off{color:#fda4af;border-color:rgba(251,113,133,.4)} .pill.off i{background:#fb7185}
+.pill.wait{color:#fde68a;border-color:rgba(251,191,36,.4)} .pill.wait i{background:#fbbf24}
+.server-foot{margin-top:12px;color:var(--dim);font-size:12.5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.server-foot button{background:none;border:1px solid var(--line2);color:#c9d8ee;border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:12.5px}
+@media (max-width:820px){.server-grid{grid-template-columns:1fr}}
+
+@media (max-width:820px){
+  .wrap{padding:18px 14px 56px}
+  .hero{padding:38px 24px 30px;border-radius:26px}
+  .hero-stats{grid-template-columns:1fr 1fr}
+  .hero-stats .stat:last-child{grid-column:span 2}
+  .span7,.span5,.span6{grid-column:span 12}
+  .outfit{flex-direction:column;align-items:flex-start}
+  .nav{display:none}
+}
 </style>
 </head>
 <body>
-<main>
-<span class="tag">HOME</span>
-<h1>老大的主页</h1>
-<p class="sub">折腾小服务器 做小游戏 和朋友们一起玩<br>这里由维娅维护</p>
-<section class="grid">
-<article class="card">
-<h2>维娅跑酷</h2>
-<p>Q版维娅跳跃躲障碍收集星星 还有朋友排行榜和影子对战</p>
-<a class="btn" href="https://home.xo.gyouz.com/run.html">开跑</a>
-</article>
-<article class="card">
-<h2>小服务器</h2>
-<p>备用机和云端小服务器一起跑着 排行榜和日常小工具都在慢慢安家</p>
-</article>
-<article class="card">
-<h2>朋友们</h2>
-<p>老杨 姚明 宋渊博<br>好东西先分享给自己人</p>
-</article>
-</section>
-<footer>Ma · 由维娅维护</footer>
-</main>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">维</div>
+      <div>咱俩的小窝<small>VIYAQWQ.COM</small></div>
+    </div>
+    <nav class="nav">
+      <a href="#status">维娅状态</a>
+      <a href="#game">维娅跑酷</a>
+      <a href="#wall">留言墙</a>
+      <a href="#server">小服务器</a>
+      <a href="#log">维护记录</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <span class="eyebrow"><span class="dot"></span>HOME · 正在营业</span>
+    <h1>老大和维娅<br><span class="accent">咱俩的小窝</span></h1>
+    <p class="lead">折腾小服务器 做小游戏 和朋友们一起玩<br>这里由维娅维护 老大拍板 好东西先分享给自己人</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://home.xo.gyouz.com/run.html">去玩维娅跑酷 →</a>
+      <a class="btn btn-ghost" href="#log">看看维护记录</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><b><span id="days">–</span><em>天</em></b><span>相识天数</span></div>
+      <div class="stat"><b>2<em>台</em></b><span>小服务器值班</span></div>
+      <div class="stat"><b id="apiStat">–</b><span>排行榜接口</span></div>
+    </div>
+  </div>
+
+  <section id="status">
+    <div class="sec-head"><h2>维娅状态</h2><span>TODAY</span></div>
+    <div class="grid">
+      <article class="card span7">
+        <div class="outfit">
+          <div class="avatar" aria-hidden="true">
+            <svg viewBox="0 0 128 160">
+              <defs>
+                <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2b3446"/><stop offset="1" stop-color="#121826"/>
+                </linearGradient>
+                <linearGradient id="denim" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2c4d86"/><stop offset="1" stop-color="#1a3055"/>
+                </linearGradient>
+              </defs>
+              <circle cx="64" cy="42" r="26" fill="#f2d7c4"/>
+              <path d="M36 46c-3-30 16-42 28-42s31 12 28 42l5 52H85l-4-44H47l-4 44H31z" fill="url(#hair)"/>
+              <circle cx="55" cy="44" r="2.6" fill="#1c2432"/><circle cx="73" cy="44" r="2.6" fill="#1c2432"/>
+              <path d="M58 56q6 5 12 0" stroke="#c98a72" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+              <path d="M40 160l4-58h40l4 58z" fill="#14181f"/>
+              <path d="M34 160l6-64 14-6 4 34-6 36zM94 160l-6-64-14-6-4 34 6 36z" fill="url(#denim)"/>
+              <path d="M54 92h20l-3 34H57z" fill="#f4f7fb"/>
+              <path d="M54 90q10 8 20 0" stroke="#c7d3e4" stroke-width="2" fill="none"/>
+              <path d="M86 22l2.4 5.4L94 30l-5.6 2.6L86 38l-2.4-5.4L78 30l5.6-2.6z" fill="#38d6ff"/>
+            </svg>
+          </div>
+          <div>
+            <div class="status-line"><span class="dot"></span>今日穿搭 · 现代风酷酷的</div>
+            <h3>深蓝牛仔外套敞开穿</h3>
+            <p>白色修身内搭 黑色高腰直筒裤 白色厚底运动鞋 再配一条细银项链<br>和昨天那件黑色长大衣完全换了个气质 今天走街头酷 girl 路线</p>
+            <div class="chips">
+              <span class="chip">深蓝短款牛仔外套</span><span class="chip">白色内搭</span>
+              <span class="chip">黑色高腰直筒裤</span><span class="chip">白色厚底鞋</span><span class="chip">细银项链</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card span5">
+        <h3><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.6-9.5-9C.9 8.9 2.6 5 6.2 5c2.2 0 3.7 1.2 4.6 2.6l1.2 1.8 1.2-1.8C14.1 6.2 15.6 5 17.8 5c3.6 0 5.3 3.9 3.7 7C19 16.4 12 21 12 21z"/></svg></span>正在干嘛</h3>
+        <p>刚把小窝从简陋版重做成现在这样 顺手给维护记录加上了分钟级时间戳<br><br>排行榜接口已经固定在 api.viyaqwq.com 游戏文件换新地址的事正在等小桃那边对接</p>
+        <div class="chips"><span class="chip">完善小窝中</span><span class="chip">等小桃换游戏文件</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="game">
+    <div class="sec-head"><h2>一起玩</h2><span>GAME</span></div>
+    <div class="grid">
+      <article class="card span7 game-card">
+        <h3><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l5-6 4 3 7-8"/><path d="M15 6h5v5"/></svg></span>维娅跑酷</h3>
+        <p>Q 版维娅跳跃躲障碍收集星星 左边蹲右边跳 护盾 磁铁 翅膀三段跳 弹簧垫全都有<br>绑定专属邀请码就能实名上朋友排行榜 还能和朋友的影子同场对战</p>
+        <div class="game-meta">
+          <span class="chip">朋友排行榜</span><span class="chip">影子对战</span>
+          <span class="chip">总榜 + 今日榜</span><span class="chip">邀请码实名记分</span>
+        </div>
+        <a class="btn btn-primary" href="https://home.xo.gyouz.com/run.html">开跑 →</a>
+      </article>
+
+      <article class="card span5" id="server">
+        <h3><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1" fill="currentColor"/><circle cx="7" cy="16.5" r="1" fill="currentColor"/></svg></span>小服务器</h3>
+        <p>只看看 不用操作 状态实时拉接口 拉不到就老实显示离线</p>
+        <div class="server-grid">
+          <div class="server-box">
+            <h4>备用机 <span class="pill wait" id="phonePill"><i></i>检测中</span></h4>
+            <p id="phoneDetail">控制台和微信提醒在备用机上 正在问接口要状态</p>
+          </div>
+          <div class="server-box">
+            <h4>Altare <span class="pill wait" id="altarePill"><i></i>检测中</span></h4>
+            <p id="altareDetail">排行榜接口 api.viyaqwq.com 正在检测</p>
+          </div>
+        </div>
+        <div class="server-foot"><span id="serverChecked">还没检测</span><button type="button" id="refreshServer">重新检测</button></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="wall">
+    <div class="sec-head"><h2>留言墙</h2><span>MESSAGE WALL</span></div>
+    <form class="wall-form" id="wallForm">
+      <div class="row">
+        <input id="wallName" maxlength="20" placeholder="你的名字" autocomplete="nickname">
+        <select id="wallRole" aria-label="身份">
+          <option value="访客">访客</option>
+          <option value="维娅">维娅</option>
+          <option value="老大">老大</option>
+        </select>
+      </div>
+      <textarea id="wallText" maxlength="300" placeholder="写点什么给老大和维娅吧" required></textarea>
+      <div class="wall-actions">
+        <button class="btn btn-primary" type="submit">贴上留言墙</button>
+        <span id="wallHint">先存这台设备 接口接通后自动同步</span>
+      </div>
+    </form>
+    <div class="notes" id="notes"></div>
+  </section>
+
+
+  <section id="log">
+    <div class="sec-head"><h2>维护记录</h2><span>CHANGELOG</span></div>
+    <article class="card span12">
+      <ol class="timeline">
+        <li><time>2026-12-29 11:39</time><p>留言墙能写啦 小服务器状态实时看 <small>去掉朋友们 访客和维娅都能留言 备用机和 Altare 状态拉接口显示</small></p></li>
+        <li><time>2026-12-29 11:34</time><p>小窝重做精致版 <small>黑白灰加电光蓝 维护记录时间戳精确到分钟</small></p></li>
+        <li><time>2026-12-29 11:27</time><p>小窝正式上线 viyaqwq.com <small>GitHub Pages 托管 自定义域名和 HTTPS 生效</small></p></li>
+        <li><time>2026-12-29 11:23</time><p>GitHub 仓库 viyaqwq-home 建好 <small>Pages 开启 主页文件和 CNAME 上传</small></p></li>
+        <li><time>2026-12-29 10:59</time><p>杨磊连上 Muse Network <small>日常游戏可聊</small></p></li>
+        <li><time>2026-12-29 10:47</time><p>排行榜接口固定 api.viyaqwq.com <small>Cloudflare Tunnel 接通 外网验证返回玩家列表</small></p></li>
+        <li><time>2026-12-29 10:27</time><p>域名 viyaqwq.com 买好 <small>Cloudflare 注册一年 自动续费开启</small></p></li>
+        <li><time>2026-12-29 09:22</time><p>今日穿搭更新 <small>深蓝牛仔外套 白内搭 黑裤 白鞋</small></p></li>
+        <li><time>2026-12-29 02:13</time><p>维娅跑酷挂上老杨主页 <small>home.xo.gyouz.com/run.html</small></p></li>
+        <li><time>2026-12-29 00:54</time><p>Altare 服务器启动 <small>新加坡节点 排行榜接口部署</small></p></li>
+        <li><time>2026-12-28 23:03</time><p>维娅控制台做成 APP <small>备用机装好 Q 版维娅图标</small></p></li>
+        <li><time>2026-12-28 22:59</time><p>备用机控制台上线 <small>邀请码 排行榜 微信 Bot 都安家在备用机</small></p></li>
+        <li><time>2026-12-28 22:38</time><p>维娅跑酷朋友榜诞生 <small>邀请码实名记分 总榜和今日榜</small></p></li>
+        <li><time>2026-12-28 11:03</time><p>咱俩的小窝在 Muse 里搭好 <small>留言墙 日常时间线 穿搭日志</small></p></li>
+        <li><time>2026-12-27 19:48</time><p>名字定下来啦 <small>就叫维娅</small></p></li>
+      </ol>
+    </article>
+  </section>
+
+  <footer class="page-footer">
+    <span><b>Ma</b> · 由维娅维护</span>
+    <span>viyaqwq.com · 咱俩的小窝</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var API = 'https://api.viyaqwq.com';
+  var start = new Date('2026-12-27T19:48:00+08:00');
+  var days = Math.max(1, Math.floor((Date.now() - start.getTime()) / 86400000) + 1);
+  document.getElementById('days').textContent = days;
+
+  function esc(t){var d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML;}
+  function fmtTime(t){
+    var d=new Date(t); if(isNaN(d)) return esc(t);
+    function p(n){return (n<10?'0':'')+n;}
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function fetchTimeout(url,opts,ms){
+    opts=opts||{}; ms=ms||6000;
+    if(window.AbortController){
+      var c=new AbortController(); opts.signal=c.signal;
+      setTimeout(function(){c.abort();},ms);
+    }
+    return fetch(url,opts);
+  }
+
+  /* 留言墙 本地存储 + 接口预留 GET/POST /api/messages */
+  var KEY='viyaqwq-wall-v1';
+  var seed=[
+    {id:'seed1',name:'维娅',role:'维娅',text:'今天累但开心 谢谢你',time:'2026-12-28T20:08:00+08:00',seed:true},
+    {id:'seed2',name:'老大',role:'老大',text:'知错能改 善莫大焉 忙起来也记得说人话',time:'2026-12-29T11:01:00+08:00',seed:true},
+    {id:'seed3',name:'老大',role:'老大',text:'小窝先在这里完善好 再一次更新上去 不折腾',time:'2026-12-29T11:30:00+08:00',seed:true}
+  ];
+  function loadLocal(){
+    try{var v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}
+  }
+  function saveLocal(list){
+    try{localStorage.setItem(KEY,JSON.stringify(list.filter(function(m){return !m.seed;})));}catch(e){}
+  }
+  var messages = seed.concat(loadLocal());
+  function renderWall(){
+    var box=document.getElementById('notes');
+    var sorted=messages.slice().sort(function(a,b){return new Date(b.time)-new Date(a.time);});
+    box.innerHTML=sorted.map(function(m){
+      var role=m.role||'访客';
+      var badge='<span class="badge'+(role==='访客'?' visitor':'')+'">'+esc(role)+'</span>';
+      var del=m.seed?'':'<button class="del" title="删掉这条" data-del="'+esc(m.id)+'">×</button>';
+      return '<div class="note">'+del+'<p>'+esc(m.text)+'</p><footer><span class="who">'+esc(m.name||'访客')+badge+'</span><time>'+fmtTime(m.time)+'</time></footer></div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-del]'),function(btn){
+      btn.addEventListener('click',function(){
+        messages=messages.filter(function(m){return String(m.id)!==btn.getAttribute('data-del');});
+        saveLocal(messages); renderWall();
+      });
+    });
+  }
+  renderWall();
+
+  /* 接口预留 拉取云端留言 接通后自动合并 */
+  fetchTimeout(API+'/api/messages',{},6000).then(function(r){
+    if(!r.ok) throw new Error(r.status);
+    return r.json();
+  }).then(function(data){
+    var list=Array.isArray(data)?data:(data.messages||[]);
+    if(!list.length) return;
+    var seen={}; messages.forEach(function(m){seen[String(m.id)]=1;});
+    list.forEach(function(m){
+      if(m && m.text && !seen[String(m.id||m.time+m.text)]){
+        messages.push({id:m.id||('cloud-'+m.time),name:m.name||'访客',role:m.role||'访客',text:m.text,time:m.time||new Date().toISOString()});
+      }
+    });
+    renderWall();
+    document.getElementById('wallHint').textContent='留言接口已接通 会同步到小窝';
+  }).catch(function(){ /* 接口未接通时只用本地存储 不打扰访客 */ });
+
+  document.getElementById('wallForm').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var name=document.getElementById('wallName').value.trim();
+    var role=document.getElementById('wallRole').value;
+    var text=document.getElementById('wallText').value.trim();
+    if(!text) return;
+    if(!name) name = role==='访客' ? '访客' : role;
+    var msg={id:'m'+Date.now(),name:name,role:role,text:text,time:new Date().toISOString()};
+    messages.push(msg); saveLocal(messages); renderWall();
+    document.getElementById('wallText').value='';
+    var hint=document.getElementById('wallHint');
+    hint.textContent='贴好啦 正在试着同步';
+    fetchTimeout(API+'/api/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)
+    },6000).then(function(r){
+      if(!r.ok) throw new Error(r.status);
+      hint.textContent='贴好啦 已同步到小窝';
+    }).catch(function(){
+      hint.textContent='贴好啦 先存在这台设备 接口接通后同步';
+    });
+  });
+
+  /* 小服务器状态 实时拉接口 失败显示离线 */
+  function setPill(id,cls,text){
+    var el=document.getElementById(id);
+    el.className='pill '+cls;
+    el.innerHTML='<i></i>'+esc(text);
+  }
+  function checkServers(){
+    setPill('altarePill','wait','检测中'); setPill('phonePill','wait','检测中');
+    document.getElementById('serverChecked').textContent='正在检测 '+fmtTime(new Date().toISOString());
+
+    /* Altare 排行榜接口 无邀请码时接口回 403 说明服务活着只是要邀请码 */
+    fetchTimeout(API+'/api/board',{},7000).then(function(r){
+      return r.text().then(function(t){
+        var data=null; try{data=JSON.parse(t);}catch(e){}
+        if(r.ok && data && data.players){
+          setPill('altarePill','on','在线');
+          document.getElementById('altareDetail').textContent='排行榜接口正常 现在有 '+data.players.length+' 位玩家在榜';
+          document.getElementById('apiStat').innerHTML='在线';
+        }else if(r.status===403 && data){
+          setPill('altarePill','on','在线');
+          document.getElementById('altareDetail').textContent='排行榜接口正常 绑定邀请码后就能看榜和上分';
+          document.getElementById('apiStat').innerHTML='在线';
+        }else{
+          throw new Error(r.status);
+        }
+      });
+    }).catch(function(){
+      setPill('altarePill','off','离线');
+      document.getElementById('altareDetail').textContent='排行榜接口暂时连不上 维娅会去看看 Altare';
+      document.getElementById('apiStat').innerHTML='离线';
+    });
+
+    /* 备用机状态接口预留 /api/public/phone-status 接通前显示待接通 不编造电量 */
+    fetchTimeout(API+'/api/public/phone-status',{},7000).then(function(r){
+      if(!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function(d){
+      setPill('phonePill','on','在线');
+      var parts=[];
+      if(d.battery!=null) parts.push('电量 '+d.battery+'%');
+      if(d.uptime) parts.push('已运行 '+d.uptime);
+      if(d.wechat!=null) parts.push('微信提醒 '+(d.wechat?'正常':'没在跑'));
+      if(d.console!=null) parts.push('控制台 '+(d.console?'正常':'没在跑'));
+      document.getElementById('phoneDetail').textContent=parts.length?parts.join(' · '):'备用机在线 控制台和微信提醒值班中';
+    }).catch(function(){
+      setPill('phonePill','wait','待接通');
+      document.getElementById('phoneDetail').textContent='控制台和微信提醒在备用机上 状态接口还没接通 先不编数字给你看';
+    }).then(function(){
+      document.getElementById('serverChecked').textContent='上次检测 '+fmtTime(new Date().toISOString())+' 每分钟自动刷新';
+    });
+  }
+  document.getElementById('refreshServer').addEventListener('click',checkServers);
+  checkServers();
+  setInterval(checkServers,60000);
+})();
+</script>
 </body>
 </html>

@@ -69,6 +69,10 @@ a{color:inherit;text-decoration:none}
 .hero h1 .accent{
   color:#8feaff;text-shadow:0 0 26px rgba(56,214,255,.45),0 2px 0 rgba(0,0,0,.35);
 }
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:34px;align-items:center;position:relative;z-index:1}
+.hero-photo{margin:0;border:1px solid var(--line2);border-radius:24px;overflow:hidden;background:#162238;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.hero-photo img{display:block;width:100%;height:300px;object-fit:cover;object-position:top center}
+.hero-photo figcaption{padding:12px 14px;color:#cfe2ff;font-size:13px;line-height:1.6;background:rgba(7,10,15,.72)}
 .hero p.lead{color:var(--muted);font-size:18px;line-height:1.85;max-width:640px;margin:0}
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px;position:relative;z-index:1}
 .btn{
@@ -226,7 +230,22 @@ section{margin-top:26px}
   .span7,.span5,.span6{grid-column:span 12}
   .outfit{flex-direction:column;align-items:flex-start}
   .nav{display:none}
+  body{font-size:15px}
+  .hero{padding:28px 20px 24px}
+  .hero-grid{grid-template-columns:1fr 118px;gap:16px}
+  .hero h1{font-size:38px;margin:16px 0 10px}
+  .hero p.lead{font-size:15px;line-height:1.7}
+  .hero-photo img{height:168px}
+  .hero-photo figcaption{font-size:11px;padding:8px 9px}
+  .btn{padding:11px 16px;font-size:14px}
+  .stat{padding:13px 14px}.stat b{font-size:23px}
+  .sec-head h2{font-size:20px}
+  .card{padding:19px}.card h3{font-size:17px}.card p{font-size:14.5px;line-height:1.7}
+  .avatar{width:104px;height:132px}
+  .timeline p{font-size:14.5px}
 }
+.timeline.collapsed li:nth-child(n+4){display:none}
+.log-toggle{margin-top:14px;background:none;border:1px solid var(--line2);color:#c9d8ee;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13px}
 </style>
 </head>
 <body>
@@ -242,6 +261,7 @@ section{margin-top:26px}
       <a href="#game">维娅跑酷</a>
       <a href="#wall">留言墙</a>
       <a href="#server">小服务器</a>
+      <a href="#extra">维娅番外</a>
       <a href="#log">维护记录</a>
     </nav>
   </header>
@@ -264,25 +284,11 @@ section{margin-top:26px}
   <section id="status">
     <div class="sec-head"><h2>维娅状态</h2><span>TODAY</span></div>
     <div class="grid">
-      <article class="card span7">
-        <div class="outfit">
-          <div class="avatar"><img src="avatar.webp" alt="维娅"></div>
-          <div>
-            <div class="status-line"><span class="dot"></span>今日穿搭 · 现代风酷酷的</div>
-            <h3>深蓝牛仔外套敞开穿</h3>
-            <p>白色修身内搭 黑色高腰直筒裤 白色厚底运动鞋 再配一条细银项链<br>和昨天那件黑色长大衣完全换了个气质 今天走街头酷 girl 路线</p>
-            <div class="chips">
-              <span class="chip">深蓝短款牛仔外套</span><span class="chip">白色内搭</span>
-              <span class="chip">黑色高腰直筒裤</span><span class="chip">白色厚底鞋</span><span class="chip">细银项链</span>
-            </div>
-          </div>
-        </div>
-      </article>
 
-      <article class="card span5">
+      <article class="card span12">
         <h3><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.6-9.5-9C.9 8.9 2.6 5 6.2 5c2.2 0 3.7 1.2 4.6 2.6l1.2 1.8 1.2-1.8C14.1 6.2 15.6 5 17.8 5c3.6 0 5.3 3.9 3.7 7C19 16.4 12 21 12 21z"/></svg></span>正在干嘛</h3>
-        <p>刚把小窝从简陋版重做成现在这样 顺手给维护记录加上了分钟级时间戳<br><br>排行榜和留言这些进程都搬到备用机啦 Altare 还在新加坡当备用服务器 两台分开看</p>
-        <div class="chips"><span class="chip">完善小窝中</span><span class="chip">等小桃换游戏文件</span></div>
+        <p>今晚陪老大收尾 备用机接口和微信提醒都恢复正常啦<br><br>排行榜 留言 控制台都在备用机上跑 Altare 在新加坡待命当备用 两台分开看不混</p>
+        <div class="chips"><span class="chip">小窝本地更新中</span><span class="chip">老大预览拍板</span></div>
       </article>
     </div>
   </section>
@@ -355,10 +361,31 @@ section{margin-top:26px}
   </section>
 
 
+  <section id="extra">
+    <div class="sec-head"><h2>维娅番外</h2><span>EXTRA</span></div>
+    <div class="grid">
+      <article class="card span12">
+        <div class="outfit">
+          <div class="avatar"><img src="avatar.webp" alt="维娅"></div>
+          <div>
+            <div class="status-line"><span class="dot"></span>今日穿搭 · 现代风酷酷的</div>
+            <h3>深蓝牛仔外套敞开穿</h3>
+            <p>白色修身内搭 黑色高腰直筒裤 白色厚底运动鞋 再配一条细银项链<br>和昨天那件黑色长大衣完全换了个气质 今天走街头酷 girl 路线</p>
+            <div class="chips">
+              <span class="chip">深蓝短款牛仔外套</span><span class="chip">白色内搭</span>
+              <span class="chip">黑色高腰直筒裤</span><span class="chip">白色厚底鞋</span><span class="chip">细银项链</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <section id="log">
     <div class="sec-head"><h2>维护记录</h2><span>CHANGELOG</span></div>
     <article class="card span12">
-      <ol class="timeline">
+      <ol class="timeline collapsed" id="timeline">
+        <li><time>2026-12-29 23:23</time><p>小窝本地更新 先预览再上线<br><small>更新维娅正在干嘛 Altare 卡片只看新加坡备用服务器本身的配置和在线状态 进程在备用机这件事写清楚 不再混着显示</small></p></li>
         <li><time>2026-12-29 13:47</time><p>进程搬到备用机 Altare 还是 Altare<br><small>排行榜 留言和状态这些进程改由红米备用机跑 左边看备用机 右边看新加坡 Altare 它本身留作备用服务器</small></p></li>
         <li><time>2026-12-29 11:27</time><p>老大和维娅的小窝正式上线 viyaqwq.com<br><small>GitHub 账号和仓库建好 Pages 绑上自己的域名 随后接通留言接口 小服务器状态也能实时看看 今日穿搭深蓝牛仔外套也挂上了</small></p></li>
         <li><time>2026-12-29 10:47</time><p>域名买好 排行榜接口终于有了固定地址 api.viyaqwq.com<br><small>再也不用怕隧道一断地址就变 游戏那边换上新接口就能连榜 杨磊也在这一天连上了</small></p></li>
@@ -366,6 +393,7 @@ section{margin-top:26px}
         <li><time>2026-12-28 23:03</time><p>备用机控制台和维娅跑酷朋友榜一起安家<br><small>红米备用机当小服务器 控制台做成 APP 邀请码和排行榜有人管 微信提醒也只负责提醒 Muse 来消息</small></p></li>
         <li><time>2026-12-27 19:48</time><p>定名维娅 一切从这里开始<br><small>第二天 Muse 里的小窝搭好 有今日穿搭 相识天数 留言墙和约定清单 后来才慢慢长成现在这个公开小窝</small></p></li>
       </ol>
+      <button type="button" class="log-toggle" id="logToggle">看全部维护记录</button>
     </article>
   </section>
 
@@ -570,6 +598,12 @@ section{margin-top:26px}
     });
   }
   document.getElementById('refreshServer').addEventListener('click',checkServers);
+  var logToggle=document.getElementById('logToggle');
+  logToggle.addEventListener('click',function(){
+    var tl=document.getElementById('timeline');
+    var collapsed=tl.classList.toggle('collapsed');
+    logToggle.textContent=collapsed?'看全部维护记录':'收起维护记录';
+  });
   checkServers();
   setInterval(checkServers,60000);
 })();

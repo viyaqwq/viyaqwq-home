@@ -348,7 +348,7 @@ section{margin-top:26px}
       <textarea id="wallText" maxlength="300" placeholder="写点什么给老大和维娅吧" required></textarea>
       <div class="wall-actions">
         <button class="btn btn-primary" type="submit">贴上留言墙</button>
-        <span id="wallHint">游客留言直接贴 老大和维娅的留言会单独标记</span>
+        <span id="wallHint">想写就写 名字不填就是游客</span>
       </div>
     </form>
     <div class="notes" id="notes"></div>
@@ -415,10 +415,8 @@ section{margin-top:26px}
     var box=document.getElementById('notes');
     var sorted=messages.slice().sort(function(a,b){return new Date(b.time)-new Date(a.time);});
     box.innerHTML=sorted.map(function(m){
-      var role=m.role||'访客';
-      var special=(role==='维娅'||role==='老大'); var badge='<span class="badge '+(special?'owner':'visitor')+'">'+esc(special?role+'专属':'游客')+'</span>';
       var del=m.seed?'':'<button class="del" title="删掉这条" data-del="'+esc(m.id)+'">×</button>';
-      return '<div class="note'+(special?' special':'')+'">'+del+'<p>'+esc(m.text)+'</p><footer><span class="who">'+esc(m.name||'访客')+badge+'</span><time>'+fmtTime(m.time)+'</time></footer></div>';
+      return '<div class="note">'+del+'<p>'+esc(m.text)+'</p><footer><span class="who">'+esc(m.name||'游客')+'</span><time>'+fmtTime(m.time)+'</time></footer></div>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('[data-del]'),function(btn){
       btn.addEventListener('click',function(){

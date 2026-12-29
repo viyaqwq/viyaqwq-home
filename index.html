@@ -410,13 +410,12 @@ section{margin-top:26px}
   function saveLocal(list){
     try{localStorage.setItem(KEY,JSON.stringify(list.filter(function(m){return !m.seed;})));}catch(e){}
   }
-  var messages = seed.concat(loadLocal());
+  var messages = seed.slice();
   function renderWall(){
     var box=document.getElementById('notes');
     var sorted=messages.slice().sort(function(a,b){return new Date(b.time)-new Date(a.time);});
     box.innerHTML=sorted.map(function(m){
-      var del=m.seed?'':'<button class="del" title="删掉这条" data-del="'+esc(m.id)+'">×</button>';
-      return '<div class="note">'+del+'<p>'+esc(m.text)+'</p><footer><span class="who">'+esc(m.name||'游客')+'</span><time>'+fmtTime(m.time)+'</time></footer></div>';
+      return '<div class="note">'+'<p>'+esc(m.text)+'</p><footer><span class="who">'+esc(m.name||'游客')+'</span><time>'+fmtTime(m.time)+'</time></footer></div>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('[data-del]'),function(btn){
       btn.addEventListener('click',function(){
@@ -433,13 +432,10 @@ section{margin-top:26px}
     return r.json();
   }).then(function(data){
     var list=Array.isArray(data)?data:(data.messages||[]);
-    if(!list.length) return;
-    var seen={}; messages.forEach(function(m){seen[String(m.id)]=1;});
-    list.forEach(function(m){
-      if(m && m.text && !seen[String(m.id||m.time+m.text)]){
-        messages.push({id:m.id||('cloud-'+m.time),name:m.name||'访客',role:m.role||'访客',text:m.text,time:m.time||new Date().toISOString()});
-      }
-    });
+    messages=seed.concat(list.filter(function(m){return m&&m.text;}).map(function(m){
+      return {id:m.id||('cloud-'+m.time),name:m.name||'游客',text:m.text,time:m.time||new Date().toISOString()};
+    }));
+    try{localStorage.removeItem(KEY);}catch(e){}
     renderWall();
     document.getElementById('wallHint').textContent='留言接口已接通 会同步到小窝';
   }).catch(function(){ /* 接口未接通时只用本地存储 不打扰访客 */ });
@@ -459,10 +455,14 @@ section{margin-top:26px}
     fetchTimeout(API+'/api/messages',{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)
     },6000).then(function(r){
-      if(!r.ok) throw new Error(r.status);
-      hint.textContent='贴好啦 已同步到小窝';
-    }).catch(function(){
-      hint.textContent='贴好啦 先存在这台设备 接口接通后同步';
+      return r.json().catch(function(){return {};}).then(function(data){
+        if(!r.ok) throw new Error(data.error||r.status);
+        hint.textContent='贴好啦 已同步到小窝';
+      });
+    }).catch(function(e){
+      messages=messages.filter(function(m){return m.id!==msg.id;});
+      saveLocal(messages); renderWall();
+      hint.textContent=e.message||'留言没贴上 等会儿再试';
     });
   });
 

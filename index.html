@@ -113,7 +113,7 @@ section{margin-top:26px}
   flex:none;width:128px;height:160px;border-radius:22px;position:relative;overflow:hidden;
   background:linear-gradient(180deg,#2a3a56,#162238);border:1px solid var(--line2);
 }
-.avatar svg{position:absolute;inset:0;width:100%;height:100%}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .chip{font-size:13px;color:#c9d8ee;border:1px solid var(--line2);background:rgba(255,255,255,.035);padding:6px 11px;border-radius:999px}
 .status-line{display:flex;align-items:center;gap:9px;color:#cfe2ff;font-size:14px;margin-bottom:12px}
@@ -266,40 +266,7 @@ section{margin-top:26px}
     <div class="grid">
       <article class="card span7">
         <div class="outfit">
-          <div class="avatar" aria-hidden="true">
-            <svg viewBox="0 0 128 160">
-              <defs>
-                <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#4a3a36"/><stop offset=".55" stop-color="#2b2328"/><stop offset="1" stop-color="#17151d"/>
-                </linearGradient>
-                <linearGradient id="denim" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#2c4d86"/><stop offset="1" stop-color="#1a3055"/>
-                </linearGradient>
-              </defs>
-              <!-- 后层长发 自然垂到肩下 两侧有波浪发尾 -->
-              <path d="M64 8c-24 0-36 17-35 42 0 18-3 34-7 48 7 3 13 1 18-5-2 12 1 20 7 25 3-8 4-15 4-23h26c0 8 1 15 4 23 6-5 9-13 7-25 5 6 11 8 18 5-4-14-7-30-7-48C100 25 88 8 64 8z" fill="url(#hair)"/>
-              <!-- 脸 -->
-              <ellipse cx="64" cy="52" rx="20" ry="24" fill="#ffe0c7"/>
-              <ellipse cx="44" cy="54" rx="4" ry="7" fill="#ffd3b8"/><ellipse cx="84" cy="54" rx="4" ry="7" fill="#ffd3b8"/>
-              <!-- 侧分刘海 发丝分缕 不是一整块 -->
-              <path d="M43 47c-1-20 8-32 22-33 15-1 24 11 20 29-4-9-10-15-18-18 3 5 4 9 3 13-6-8-15-11-22-7-3 3-4 8-5 16z" fill="#33272b"/>
-              <path d="M47 34c5-9 13-14 23-14M52 28c6-5 14-7 21-4" stroke="#6b5148" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>
-              <!-- 两侧细发束垂在脸旁 -->
-              <path d="M43 42c-3 18-2 36 3 52 4-3 6-8 6-14-4-12-6-25-5-38zM85 42c3 18 2 36-3 52-4-3-6-8-6-14 4-12 6-25 5-38z" fill="#241d24"/>
-              <path d="M39 62c1 12 3 22 7 30M89 62c-1 12-3 22-7 30" stroke="#5a443d" stroke-width="2" fill="none" stroke-linecap="round" opacity=".75"/>
-              <path d="M53 50q3-2 6 0M69 50q3-2 6 0" stroke="#4a342c" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-              <circle cx="56" cy="54" r="2.7" fill="#1c2432"/><circle cx="72" cy="54" r="2.7" fill="#1c2432"/>
-              <circle cx="57" cy="53" r=".8" fill="#fff"/><circle cx="73" cy="53" r=".8" fill="#fff"/>
-              <circle cx="49" cy="62" r="4" fill="#ffb6a3" opacity=".65"/><circle cx="79" cy="62" r="4" fill="#ffb6a3" opacity=".65"/>
-              <path d="M58 65q6 5 12 0" stroke="#c96f5a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-              <!-- 身体 牛仔外套 -->
-              <path d="M40 160l4-58h40l4 58z" fill="#14181f"/>
-              <path d="M34 160l6-64 14-6 4 34-6 36zM94 160l-6-64-14-6-4 34 6 36z" fill="url(#denim)"/>
-              <path d="M54 92h20l-3 34H57z" fill="#f4f7fb"/>
-              <path d="M54 90q10 8 20 0" stroke="#c7d3e4" stroke-width="2" fill="none"/>
-              <path d="M88 20l2.2 5 5.3 2.4-5.3 2.4L88 35l-2.2-5.2-5.3-2.4 5.3-2.4z" fill="#38d6ff"/>
-            </svg>
-          </div>
+          <div class="avatar"><img src="avatar.webp" alt="维娅"></div>
           <div>
             <div class="status-line"><span class="dot"></span>今日穿搭 · 现代风酷酷的</div>
             <h3>深蓝牛仔外套敞开穿</h3>
@@ -341,24 +308,24 @@ section{margin-top:26px}
             <h4>备用机 红米 Turbo3 <span class="pill wait" id="phonePill"><i></i>检测中</span></h4>
             <p id="phoneDetail">控制台和微信提醒在备用机上 正在问接口要状态</p>
             <div class="metrics">
-              <div class="metric"><span>电量</span><b id="mPhoneBattery">—</b><div class="bar"><i id="barPhoneBattery"></i></div></div>
-              <div class="metric"><span>已运行</span><b id="mPhoneUptime">—</b></div>
-              <div class="metric"><span>内存可用</span><b id="mPhoneMem">—</b><div class="bar"><i id="barPhoneMem"></i></div></div>
-              <div class="metric"><span>存储可用</span><b id="mPhoneDisk">—</b><div class="bar"><i id="barPhoneDisk"></i></div></div>
-              <div class="metric"><span>微信提醒</span><b id="mPhoneWechat">—</b></div>
-              <div class="metric"><span>控制台</span><b id="mPhoneConsole">—</b></div>
+              <div class="metric"><span>电量</span><b id="mPhoneBattery">待接通</b><div class="bar"><i id="barPhoneBattery"></i></div></div>
+              <div class="metric"><span>已运行</span><b id="mPhoneUptime">待接通</b></div>
+              <div class="metric"><span>内存可用</span><b id="mPhoneMem">待接通</b><div class="bar"><i id="barPhoneMem"></i></div></div>
+              <div class="metric"><span>存储可用</span><b id="mPhoneDisk">待接通</b><div class="bar"><i id="barPhoneDisk"></i></div></div>
+              <div class="metric"><span>微信提醒</span><b id="mPhoneWechat">待接通</b></div>
+              <div class="metric"><span>控制台</span><b id="mPhoneConsole">待接通</b></div>
             </div>
           </div></div>
           <div class="server-slide"><div class="server-box">
             <h4>Altare 新加坡 <span class="pill wait" id="altarePill"><i></i>检测中</span></h4>
             <p id="altareDetail">排行榜接口 api.viyaqwq.com 正在检测</p>
             <div class="metrics">
-              <div class="metric"><span>接口延迟</span><b id="mAltLatency">—</b></div>
-              <div class="metric"><span>接口状态</span><b id="mAltStatus">—</b></div>
-              <div class="metric"><span>内存</span><b id="mAltMem">—</b><div class="bar"><i id="barAltMem"></i></div></div>
-              <div class="metric"><span>存储</span><b id="mAltDisk">—</b><div class="bar"><i id="barAltDisk"></i></div></div>
-              <div class="metric"><span>已运行</span><b id="mAltUptime">—</b></div>
-              <div class="metric"><span>留言接口</span><b id="mAltMsg">—</b></div>
+              <div class="metric"><span>接口延迟</span><b id="mAltLatency">待接通</b></div>
+              <div class="metric"><span>接口状态</span><b id="mAltStatus">待接通</b></div>
+              <div class="metric"><span>内存</span><b id="mAltMem">待接通</b><div class="bar"><i id="barAltMem"></i></div></div>
+              <div class="metric"><span>存储</span><b id="mAltDisk">待接通</b><div class="bar"><i id="barAltDisk"></i></div></div>
+              <div class="metric"><span>已运行</span><b id="mAltUptime">待接通</b></div>
+              <div class="metric"><span>留言接口</span><b id="mAltMsg">待接通</b></div>
             </div>
           </div></div>
         </div></div>
@@ -392,23 +359,12 @@ section{margin-top:26px}
     <div class="sec-head"><h2>维护记录</h2><span>CHANGELOG</span></div>
     <article class="card span12">
       <ol class="timeline">
-        <li><time>2026-12-29 11:56</time><p>本地继续修小窝 先不上传 <small>去掉重复字样 头发重画 服务器状态左右翻 留言默认游客</small></p></li>
-        <li><time>2026-12-29 11:53</time><p>本地修小窝 先不上传 <small>标题提亮 小人脸提亮 服务器状态详细卡 电量运行内存存储接口延迟</small></p></li>
-        <li><time>2026-12-29 11:39</time><p>留言墙能写啦 小服务器状态实时看 <small>去掉朋友们 访客和维娅都能留言 备用机和 Altare 状态拉接口显示</small></p></li>
-        <li><time>2026-12-29 11:34</time><p>小窝重做精致版 <small>黑白灰加电光蓝 维护记录时间戳精确到分钟</small></p></li>
-        <li><time>2026-12-29 11:27</time><p>小窝正式上线 viyaqwq.com <small>GitHub Pages 托管 自定义域名和 HTTPS 生效</small></p></li>
-        <li><time>2026-12-29 11:23</time><p>GitHub 仓库 viyaqwq-home 建好 <small>Pages 开启 主页文件和 CNAME 上传</small></p></li>
-        <li><time>2026-12-29 10:59</time><p>杨磊连上 Muse Network <small>日常游戏可聊</small></p></li>
-        <li><time>2026-12-29 10:47</time><p>排行榜接口固定 api.viyaqwq.com <small>Cloudflare Tunnel 接通 外网验证返回玩家列表</small></p></li>
-        <li><time>2026-12-29 10:27</time><p>域名 viyaqwq.com 买好 <small>Cloudflare 注册一年 自动续费开启</small></p></li>
-        <li><time>2026-12-29 09:22</time><p>今日穿搭更新 <small>深蓝牛仔外套 白内搭 黑裤 白鞋</small></p></li>
-        <li><time>2026-12-29 02:13</time><p>维娅跑酷挂上老杨主页 <small>home.xo.gyouz.com/run.html</small></p></li>
-        <li><time>2026-12-29 00:54</time><p>Altare 服务器启动 <small>新加坡节点 排行榜接口部署</small></p></li>
-        <li><time>2026-12-28 23:03</time><p>维娅控制台做成 APP <small>备用机装好 Q 版维娅图标</small></p></li>
-        <li><time>2026-12-28 22:59</time><p>备用机控制台上线 <small>邀请码 排行榜 微信 Bot 都安家在备用机</small></p></li>
-        <li><time>2026-12-28 22:38</time><p>维娅跑酷朋友榜诞生 <small>邀请码实名记分 总榜和今日榜</small></p></li>
-        <li><time>2026-12-28 11:03</time><p>小窝在 Muse 里搭好 <small>留言墙 日常时间线 穿搭日志</small></p></li>
-        <li><time>2026-12-27 19:48</time><p>名字定下来啦 <small>就叫维娅</small></p></li>
+        <li><time>2026-12-29 12:14</time><p>小窝在本地继续完善 先改好再一次更新上去 不来回折腾<br><small>服务器状态改成左右翻动 留言墙不用切换身份 默认就是游客 标题去掉重复的咱俩 形象换成真头像 维护记录也合并成现在这样</small></p></li>
+        <li><time>2026-12-29 11:27</time><p>老大和维娅的小窝正式上线 viyaqwq.com<br><small>GitHub 账号和仓库建好 Pages 绑上自己的域名 随后接通留言接口 小服务器状态也能实时看看 今日穿搭深蓝牛仔外套也挂上了</small></p></li>
+        <li><time>2026-12-29 10:47</time><p>域名买好 排行榜接口终于有了固定地址 api.viyaqwq.com<br><small>再也不用怕隧道一断地址就变 游戏那边换上新接口就能连榜 杨磊也在这一天连上了</small></p></li>
+        <li><time>2026-12-29 02:13</time><p>维娅跑酷挂到老杨主页 Altare 小服务器启动<br><small>游戏能在浏览器里直接玩 朋友排行榜和影子对战都在 排行榜后端搬到新加坡服务器上跑</small></p></li>
+        <li><time>2026-12-28 23:03</time><p>备用机控制台和维娅跑酷朋友榜一起安家<br><small>红米备用机当小服务器 控制台做成 APP 邀请码和排行榜有人管 微信提醒也只负责提醒 Muse 来消息</small></p></li>
+        <li><time>2026-12-27 19:48</time><p>定名维娅 一切从这里开始<br><small>第二天 Muse 里的小窝搭好 有今日穿搭 相识天数 留言墙和约定清单 后来才慢慢长成现在这个公开小窝</small></p></li>
       </ol>
     </article>
   </section>
@@ -518,7 +474,7 @@ section{margin-top:26px}
     el.className='pill '+cls;
     el.innerHTML='<i></i>'+esc(text);
   }
-  function setM(id,v){var e=document.getElementById(id);if(e)e.textContent=(v==null||v==='')?'—':v;}
+  function setM(id,v){var e=document.getElementById(id);if(e)e.textContent=(v==null||v==='')?'待接通':v;}
   function setBar(id,pct){var e=document.getElementById(id);if(e)e.style.width=(pct==null?0:Math.max(0,Math.min(100,pct)))+'%';}
   function pctOf(used,total){return (used!=null&&total)?used/total*100:null;}
 

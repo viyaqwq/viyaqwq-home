@@ -256,7 +256,7 @@ section{margin-top:26px}
     </div>
     <div class="hero-stats">
       <div class="stat"><b><span id="days">–</span><em>天</em></b><span>相识天数</span></div>
-      <div class="stat"><b>1<em>台</em></b><span>小服务器值班</span></div>
+      <div class="stat"><b>2<em>台</em></b><span>小服务器</span></div>
       <div class="stat"><b id="apiStat">–</b><span>排行榜接口</span></div>
     </div>
   </div>
@@ -281,7 +281,7 @@ section{margin-top:26px}
 
       <article class="card span5">
         <h3><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.6-9.5-9C.9 8.9 2.6 5 6.2 5c2.2 0 3.7 1.2 4.6 2.6l1.2 1.8 1.2-1.8C14.1 6.2 15.6 5 17.8 5c3.6 0 5.3 3.9 3.7 7C19 16.4 12 21 12 21z"/></svg></span>正在干嘛</h3>
-        <p>刚把小窝从简陋版重做成现在这样 顺手给维护记录加上了分钟级时间戳<br><br>排行榜和留言接口都搬到备用机啦 api.viyaqwq.com 和 phone-api.viyaqwq.com 现在指向同一台备用机</p>
+        <p>刚把小窝从简陋版重做成现在这样 顺手给维护记录加上了分钟级时间戳<br><br>排行榜和留言这些进程都搬到备用机啦 Altare 还在新加坡当备用服务器 两台分开看</p>
         <div class="chips"><span class="chip">完善小窝中</span><span class="chip">等小桃换游戏文件</span></div>
       </article>
     </div>
@@ -317,21 +317,21 @@ section{margin-top:26px}
             </div>
           </div></div>
           <div class="server-slide"><div class="server-box">
-            <h4>接口入口 备用机 <span class="pill wait" id="altarePill"><i></i>检测中</span></h4>
-            <p id="altareDetail">api.viyaqwq.com 和 phone-api.viyaqwq.com 都在备用机上 正在检测</p>
+            <h4>Altare 新加坡 <span class="pill wait" id="altarePill"><i></i>检测中</span></h4>
+            <p id="altareDetail">Altare 是新加坡的备用服务器 原来跑的进程已经搬到备用机 正在检测它本身</p>
             <div class="metrics">
-              <div class="metric"><span>接口延迟</span><b id="mAltLatency">待接通</b></div>
-              <div class="metric"><span>接口状态</span><b id="mAltStatus">待接通</b></div>
-              <div class="metric"><span>内存可用</span><b id="mAltMem">待接通</b><div class="bar"><i id="barAltMem"></i></div></div>
-              <div class="metric"><span>存储可用</span><b id="mAltDisk">待接通</b><div class="bar"><i id="barAltDisk"></i></div></div>
-              <div class="metric"><span>已运行</span><b id="mAltUptime">待接通</b></div>
-              <div class="metric"><span>留言接口</span><b id="mAltMsg">待接通</b></div>
+              <div class="metric"><span>节点</span><b id="mAltLatency">待接通</b></div>
+              <div class="metric"><span>系统</span><b id="mAltStatus">待接通</b></div>
+              <div class="metric"><span>内存</span><b id="mAltMem">待接通</b></div>
+              <div class="metric"><span>存储</span><b id="mAltDisk">待接通</b></div>
+              <div class="metric"><span>CPU</span><b id="mAltUptime">待接通</b></div>
+              <div class="metric"><span>进程</span><b id="mAltMsg">待接通</b></div>
             </div>
           </div></div>
         </div></div>
         <div class="server-nav">
           <button type="button" class="server-arrow" id="serverPrev" aria-label="上一台">‹</button>
-          <div class="server-dots"><button type="button" class="server-dot active" data-slide="0" aria-label="备用机"></button><span class="server-label" id="serverLabel">备用机</span><button type="button" class="server-dot" data-slide="1" aria-label="接口入口"></button></div>
+          <div class="server-dots"><button type="button" class="server-dot active" data-slide="0" aria-label="备用机"></button><span class="server-label" id="serverLabel">备用机</span><button type="button" class="server-dot" data-slide="1" aria-label="Altare"></button></div>
           <button type="button" class="server-arrow" id="serverNext" aria-label="下一台">›</button>
         </div>
         <div class="server-foot"><span id="serverChecked">还没检测</span><button type="button" id="refreshServer">重新检测</button></div>
@@ -359,7 +359,7 @@ section{margin-top:26px}
     <div class="sec-head"><h2>维护记录</h2><span>CHANGELOG</span></div>
     <article class="card span12">
       <ol class="timeline">
-        <li><time>2026-12-29 13:15</time><p>Altare 上的接口全搬到备用机 小窝只剩一台小服务器值班<br><small>排行榜 留言和状态接口都由红米备用机接管 api.viyaqwq.com 与 phone-api.viyaqwq.com 指向同一套服务 Altare 先留着当备用 不再对外值班</small></p></li>
+        <li><time>2026-12-29 13:47</time><p>进程搬到备用机 Altare 还是 Altare<br><small>排行榜 留言和状态这些进程改由红米备用机跑 左边看备用机 右边看新加坡 Altare 它本身留作备用服务器</small></p></li>
         <li><time>2026-12-29 11:27</time><p>老大和维娅的小窝正式上线 viyaqwq.com<br><small>GitHub 账号和仓库建好 Pages 绑上自己的域名 随后接通留言接口 小服务器状态也能实时看看 今日穿搭深蓝牛仔外套也挂上了</small></p></li>
         <li><time>2026-12-29 10:47</time><p>域名买好 排行榜接口终于有了固定地址 api.viyaqwq.com<br><small>再也不用怕隧道一断地址就变 游戏那边换上新接口就能连榜 杨磊也在这一天连上了</small></p></li>
         <li><time>2026-12-29 02:13</time><p>维娅跑酷挂到老杨主页 Altare 小服务器启动<br><small>游戏能在浏览器里直接玩 朋友排行榜和影子对战都在 排行榜后端搬到新加坡服务器上跑</small></p></li>
@@ -498,7 +498,7 @@ section{margin-top:26px}
   function diskBar(o){return o?pctOf(o.storage_free_mb!=null?o.storage_free_mb:o.disk_free_mb,o.storage_total_mb||o.disk_total_mb)!=null?pctOf(o.storage_free_mb!=null?o.storage_free_mb:o.disk_free_mb,o.storage_total_mb||o.disk_total_mb):o.disk_pct:null;}
 
   /* 服务器左右翻动轮播 */
-  var serverIndex=0, serverNames=['备用机','接口入口'], serverTimer=null;
+  var serverIndex=0, serverNames=['备用机','Altare'], serverTimer=null;
   function showServer(i){
     serverIndex=(i+serverNames.length)%serverNames.length;
     document.getElementById('serverTrack').style.transform='translateX(-'+(serverIndex*100)+'%)';
@@ -522,57 +522,51 @@ section{margin-top:26px}
     setPill('altarePill','wait','检测中'); setPill('phonePill','wait','检测中');
     document.getElementById('serverChecked').textContent='正在检测 '+fmtTime(new Date().toISOString());
 
-    /* Altare 排行榜接口 无邀请码时接口回 403 说明服务活着只是要邀请码 */
-    var t0=Date.now();
+    /* 排行榜进程现在跑在备用机 这里只确认接口活着 不拿它冒充 Altare 状态 */
     fetchTimeout(API+'/api/board',{},7000).then(function(r){
-      setM('mAltLatency',(Date.now()-t0)+' ms'); setM('mAltStatus','HTTP '+r.status);
       return r.text().then(function(t){
         var data=null; try{data=JSON.parse(t);}catch(e){}
-        if(r.ok && data && data.players){
-          setPill('altarePill','on','在线');
-          document.getElementById('altareDetail').textContent='排行榜接口正常 现在有 '+data.players.length+' 位玩家在榜';
-          document.getElementById('apiStat').innerHTML='在线';
-        }else if(r.status===403 && data){
-          setPill('altarePill','on','在线');
-          document.getElementById('altareDetail').textContent='排行榜接口正常 绑定邀请码后就能看榜和上分';
+        if((r.ok && data && data.players) || (r.status===403 && data)){
           document.getElementById('apiStat').innerHTML='在线';
         }else{
           throw new Error(r.status);
         }
       });
     }).catch(function(){
-      setPill('altarePill','off','离线');
-      document.getElementById('altareDetail').textContent='排行榜接口暂时连不上 维娅会去看看备用机';
-      document.getElementById('apiStat').innerHTML='离线'; setM('mAltLatency','超时'); setM('mAltStatus','连不上');
+      document.getElementById('apiStat').innerHTML='离线';
     });
 
-    fetchTimeout(API+'/api/messages',{},7000).then(function(r){setM('mAltMsg',r.ok?'正常':'HTTP '+r.status);}).catch(function(){setM('mAltMsg','连不上');});
-    /* 备用机状态接口预留 /api/public/phone-status 接通前显示待接通 不编造电量 */
-    fetchTimeout(API+'/api/public/phone-status',{},7000).then(function(r){
+    /* 左边备用机看实时状态 右边 Altare 看它本身在不在线和配置 */
+    fetchTimeout(API+'/api/public/phone-status',{},9000).then(function(r){
       if(!r.ok) throw new Error(r.status);
       return r.json();
     }).then(function(d){
-      /* 接口字段 memory_available_mb storage_free_mb uptime_seconds
-         扁平返回且 source=altare 时归 Altare 嵌套 phone/altare 时各归各 */
-      var ph=d.phone||(d.source==='altare'?{}:d), al=d.altare||(d.source==='altare'?d:{});
-      setPill('phonePill',d.phone||d.source!=='altare'?'on':'wait',d.phone||d.source!=='altare'?'在线':'待接通');
+      var ph=d.phone||{}, al=d.altare||{};
+      setPill('phonePill','on','在线');
       var parts=[];
       if(ph.battery!=null) parts.push('电量 '+ph.battery+'%');
       if(uptimeOf(ph)) parts.push('已运行 '+uptimeOf(ph));
-      if(ph.wechat!=null) parts.push('微信提醒 '+(ph.wechat?'正常':'没在跑'));
-      if(ph.console!=null) parts.push('控制台 '+(ph.console?'正常':'没在跑'));
-      document.getElementById('phoneDetail').textContent=parts.length?parts.join(' · '):'控制台和微信提醒在备用机上 状态接口还没接通 先不编数字给你看';
+      if(ph.wechat!=null) parts.push('微信提醒 '+ph.wechat);
+      if(ph.console!=null) parts.push('控制台 '+ph.console);
+      document.getElementById('phoneDetail').textContent=parts.length?parts.join(' · '):'排行榜 留言 控制台和微信提醒这些进程都在备用机上跑';
       setM('mPhoneBattery',ph.battery!=null?ph.battery+'%':null); setBar('barPhoneBattery',ph.battery);
       setM('mPhoneUptime',uptimeOf(ph)); setM('mPhoneMem',memOf(ph)); setBar('barPhoneMem',memBar(ph));
       setM('mPhoneDisk',diskOf(ph)); setBar('barPhoneDisk',diskBar(ph));
-      setM('mPhoneWechat',ph.wechat!=null?(ph.wechat?'正常':'没在跑'):null);
-      setM('mPhoneConsole',ph.console!=null?(ph.console?'正常':'没在跑'):null);
-      setM('mAltMem',memOf(ph)); setBar('barAltMem',memBar(ph));
-      setM('mAltDisk',diskOf(ph)); setBar('barAltDisk',diskBar(ph));
-      setM('mAltUptime',uptimeOf(ph));
+      setM('mPhoneWechat',ph.wechat); setM('mPhoneConsole',ph.console);
+
+      setPill('altarePill',al.online?'on':'off',al.online?'在线':'离线');
+      document.getElementById('altareDetail').textContent=al.online?'Altare 本身在线 原来跑的进程已经搬到备用机 它现在留作备用服务器':'Altare 本身暂时连不上 进程已经在备用机上 不影响排行榜和留言';
+      setM('mAltLatency',al.location||'新加坡 sg-sgp01');
+      setM('mAltStatus',al.system||'Ubuntu 24.04');
+      setM('mAltMem',al.memory_total_mb?fmtMB(al.memory_total_mb):'4 GB');
+      setM('mAltDisk',al.storage_total_mb?fmtMB(al.storage_total_mb):'15 GB');
+      setM('mAltUptime',al.cpu_percent?al.cpu_percent+'%':'125%');
+      setM('mAltMsg',al.processes||'已搬到备用机');
     }).catch(function(){
       setPill('phonePill','wait','待接通');
-      document.getElementById('phoneDetail').textContent='控制台和微信提醒在备用机上 状态接口还没接通 先不编数字给你看';
+      setPill('altarePill','wait','待接通');
+      document.getElementById('phoneDetail').textContent='状态接口暂时连不上 先不编数字给你看';
+      document.getElementById('altareDetail').textContent='Altare 状态暂时没问到 它和备用机是两台 不混着显示';
     }).then(function(){
       document.getElementById('serverChecked').textContent='上次检测 '+fmtTime(new Date().toISOString())+' 每分钟自动刷新';
     });

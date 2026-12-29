@@ -179,6 +179,9 @@ section{margin-top:26px}
   padding:12px 14px;font:inherit;font-size:15px;outline:none;
 }
 .wall-form input{flex:1 1 160px}
+.kind-toggle{display:flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#0a0e15}
+.kind-btn{border:0;background:transparent;color:var(--muted);padding:12px 18px;font:inherit;font-size:15px;cursor:pointer}
+.kind-btn.active{background:linear-gradient(135deg,var(--blue),#1f5fe0);color:#fff;font-weight:700}
 .wall-form textarea{width:100%;min-height:84px;resize:vertical;margin-top:10px;line-height:1.6}
 .wall-form input:focus,.wall-form textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,123,255,.18)}
 .wall-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
@@ -350,8 +353,9 @@ section{margin-top:26px}
     <form class="wall-form" id="wallForm">
       <div class="row">
         <input id="wallName" maxlength="20" placeholder="你的名字 不填就是游客" autocomplete="nickname">
+        <div class="kind-toggle" role="group" aria-label="留言类型"><button type="button" class="kind-btn active" data-kind="留言">留言</button><button type="button" class="kind-btn" data-kind="改进建议">改进建议</button></div><input type="hidden" id="wallKind" value="留言">
       </div>
-      <textarea id="wallText" maxlength="300" placeholder="写点什么给老大和维娅吧" required></textarea>
+      <textarea id="wallText" maxlength="300" placeholder="写点什么给老大和维娅吧 欢迎批评指正" required></textarea>
       <div class="wall-actions">
         <button class="btn btn-primary" type="submit">贴上留言墙</button>
         <span id="wallHint">想写就写 名字不填就是游客</span>
@@ -473,6 +477,8 @@ section{margin-top:26px}
     var name=document.getElementById('wallName').value.trim();
     var role='访客';
     var text=document.getElementById('wallText').value.trim();
+    var kind=document.getElementById('wallKind').value;
+    if(kind==='改进建议' && text.indexOf('【改进建议】')!==0) text='【改进建议】'+text;
     if(!text) return;
     if(!name) name='游客';
     var msg={id:'m'+Date.now(),name:name,role:role,text:text,time:new Date().toISOString()};
@@ -598,6 +604,13 @@ section{margin-top:26px}
     });
   }
   document.getElementById('refreshServer').addEventListener('click',checkServers);
+  Array.prototype.forEach.call(document.querySelectorAll('.kind-btn'),function(btn){
+    btn.addEventListener('click',function(){
+      Array.prototype.forEach.call(document.querySelectorAll('.kind-btn'),function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+      document.getElementById('wallKind').value=btn.getAttribute('data-kind');
+    });
+  });
   var logToggle=document.getElementById('logToggle');
   logToggle.addEventListener('click',function(){
     var tl=document.getElementById('timeline');

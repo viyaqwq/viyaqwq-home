@@ -322,8 +322,8 @@ section{margin-top:26px}
             <div class="metrics">
               <div class="metric"><span>接口延迟</span><b id="mAltLatency">待接通</b></div>
               <div class="metric"><span>接口状态</span><b id="mAltStatus">待接通</b></div>
-              <div class="metric"><span>内存</span><b id="mAltMem">待接通</b><div class="bar"><i id="barAltMem"></i></div></div>
-              <div class="metric"><span>存储</span><b id="mAltDisk">待接通</b><div class="bar"><i id="barAltDisk"></i></div></div>
+              <div class="metric"><span>内存可用</span><b id="mAltMem">待接通</b><div class="bar"><i id="barAltMem"></i></div></div>
+              <div class="metric"><span>存储可用</span><b id="mAltDisk">待接通</b><div class="bar"><i id="barAltDisk"></i></div></div>
               <div class="metric"><span>已运行</span><b id="mAltUptime">待接通</b></div>
               <div class="metric"><span>留言接口</span><b id="mAltMsg">待接通</b></div>
             </div>
@@ -477,6 +477,25 @@ section{margin-top:26px}
   function setM(id,v){var e=document.getElementById(id);if(e)e.textContent=(v==null||v==='')?'待接通':v;}
   function setBar(id,pct){var e=document.getElementById(id);if(e)e.style.width=(pct==null?0:Math.max(0,Math.min(100,pct)))+'%';}
   function pctOf(used,total){return (used!=null&&total)?used/total*100:null;}
+  function fmtMB(mb){
+    if(mb==null||mb===''||isNaN(+mb)) return null;
+    mb=+mb;
+    if(mb>=1024) return (mb/1024).toFixed(mb>=10240?1:2).replace(/\.?0+$/,'')+' GB';
+    return Math.round(mb)+' MB';
+  }
+  function fmtUptime(sec){
+    if(sec==null||sec===''||isNaN(+sec)) return (typeof sec==='string'&&sec)?sec:null;
+    sec=Math.floor(+sec);
+    var d=Math.floor(sec/86400), h=Math.floor(sec%86400/3600), m=Math.floor(sec%3600/60);
+    if(d>0) return d+' 天 '+h+' 小时';
+    if(h>0) return h+' 小时 '+m+' 分';
+    return m+' 分';
+  }
+  function memOf(o){return o?fmtMB(o.memory_available_mb!=null?o.memory_available_mb:(o.mem_available_mb!=null?o.mem_available_mb:null))||o.mem_available||o.mem||null:null;}
+  function diskOf(o){return o?fmtMB(o.storage_free_mb!=null?o.storage_free_mb:(o.disk_free_mb!=null?o.disk_free_mb:null))||o.disk_available||o.disk||null:null;}
+  function uptimeOf(o){return o?fmtUptime(o.uptime_seconds!=null?o.uptime_seconds:o.uptime):null;}
+  function memBar(o){return o?pctOf(o.memory_available_mb!=null?o.memory_available_mb:o.mem_available_mb,o.memory_total_mb||o.mem_total_mb)!=null?pctOf(o.memory_available_mb!=null?o.memory_available_mb:o.mem_available_mb,o.memory_total_mb||o.mem_total_mb):o.mem_pct:null;}
+  function diskBar(o){return o?pctOf(o.storage_free_mb!=null?o.storage_free_mb:o.disk_free_mb,o.storage_total_mb||o.disk_total_mb)!=null?pctOf(o.storage_free_mb!=null?o.storage_free_mb:o.disk_free_mb,o.storage_total_mb||o.disk_total_mb):o.disk_pct:null;}
 
   /* 服务器左右翻动轮播 */
   var serverIndex=0, serverNames=['备用机','Altare'], serverTimer=null;
@@ -533,22 +552,24 @@ section{margin-top:26px}
       if(!r.ok) throw new Error(r.status);
       return r.json();
     }).then(function(d){
-      setPill('phonePill','on','在线');
+      /* 接口字段 memory_available_mb storage_free_mb uptime_seconds
+         扁平返回且 source=altare 时归 Altare 嵌套 phone/altare 时各归各 */
+      var ph=d.phone||(d.source==='altare'?{}:d), al=d.altare||(d.source==='altare'?d:{});
+      setPill('phonePill',d.phone||d.source!=='altare'?'on':'wait',d.phone||d.source!=='altare'?'在线':'待接通');
       var parts=[];
-      if(d.battery!=null) parts.push('电量 '+d.battery+'%');
-      if(d.uptime) parts.push('已运行 '+d.uptime);
-      if(d.wechat!=null) parts.push('微信提醒 '+(d.wechat?'正常':'没在跑'));
-      if(d.console!=null) parts.push('控制台 '+(d.console?'正常':'没在跑'));
-      document.getElementById('phoneDetail').textContent=parts.length?parts.join(' · '):'备用机在线 控制台和微信提醒值班中';
-      var ph=d.phone||d, al=d.altare||{};
+      if(ph.battery!=null) parts.push('电量 '+ph.battery+'%');
+      if(uptimeOf(ph)) parts.push('已运行 '+uptimeOf(ph));
+      if(ph.wechat!=null) parts.push('微信提醒 '+(ph.wechat?'正常':'没在跑'));
+      if(ph.console!=null) parts.push('控制台 '+(ph.console?'正常':'没在跑'));
+      document.getElementById('phoneDetail').textContent=parts.length?parts.join(' · '):'控制台和微信提醒在备用机上 状态接口还没接通 先不编数字给你看';
       setM('mPhoneBattery',ph.battery!=null?ph.battery+'%':null); setBar('barPhoneBattery',ph.battery);
-      setM('mPhoneUptime',ph.uptime); setM('mPhoneMem',ph.mem_available||ph.mem); setBar('barPhoneMem',ph.mem_pct);
-      setM('mPhoneDisk',ph.disk_available||ph.disk); setBar('barPhoneDisk',ph.disk_pct);
+      setM('mPhoneUptime',uptimeOf(ph)); setM('mPhoneMem',memOf(ph)); setBar('barPhoneMem',memBar(ph));
+      setM('mPhoneDisk',diskOf(ph)); setBar('barPhoneDisk',diskBar(ph));
       setM('mPhoneWechat',ph.wechat!=null?(ph.wechat?'正常':'没在跑'):null);
       setM('mPhoneConsole',ph.console!=null?(ph.console?'正常':'没在跑'):null);
-      setM('mAltMem',al.mem||al.mem_available); setBar('barAltMem',al.mem_pct);
-      setM('mAltDisk',al.disk||al.disk_available); setBar('barAltDisk',al.disk_pct);
-      setM('mAltUptime',al.uptime);
+      setM('mAltMem',memOf(al)); setBar('barAltMem',memBar(al));
+      setM('mAltDisk',diskOf(al)); setBar('barAltDisk',diskBar(al));
+      setM('mAltUptime',uptimeOf(al));
     }).catch(function(){
       setPill('phonePill','wait','待接通');
       document.getElementById('phoneDetail').textContent='控制台和微信提醒在备用机上 状态接口还没接通 先不编数字给你看';

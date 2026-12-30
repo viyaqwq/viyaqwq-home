@@ -1,0 +1,2133 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>切不到的鱼</title>
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        background: radial-gradient(1200px 800px at 50% 30%, #2b211a 0%, #171310 62%, #100d0b 100%);
+        color: #fff;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        user-select: none;
+        -webkit-user-select: none;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: min(100vw, calc(100dvh * 0.5625), 600px);
+        aspect-ratio: 9 / 16;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+        background: #6e4525;
+        line-height: normal;
+      }
+      canvas {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%; display: block;
+        touch-action: none; cursor: none;
+      }
+      /* 顶部标题与计时 压在案板上 */
+      .hud {
+        position: absolute; top: 0; left: 0; right: 0;
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0;
+        text-align: center;
+        pointer-events: none;
+        z-index: 4;
+      }
+      .hud h1 {
+        margin: 0;
+        font-size: clamp(26px, 7.4vw, 40px);
+        font-weight: 900;
+        letter-spacing: 2px;
+        line-height: 1.15;
+        text-shadow: 0 2px 0 rgba(60, 32, 8, 0.55), 0 6px 22px rgba(0, 0, 0, 0.55);
+      }
+      .hud h1 .num { color: #ffd93d; }
+      .timer-pill {
+        display: inline-flex; align-items: baseline; gap: 6px;
+        margin-top: 8px;
+        background: rgba(24, 14, 8, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 99px;
+        padding: 5px 18px 7px;
+      }
+      .timer-num {
+        font-size: clamp(24px, 6.4vw, 34px); font-weight: 900; line-height: 1;
+        font-variant-numeric: tabular-nums; letter-spacing: 1px;
+      }
+      .timer-unit { font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, 0.75); }
+      .timer-pill.danger .timer-num { color: #ff5a5a; animation: pulse 0.45s ease-in-out infinite alternate; }
+      @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.12); } }
+      .timer-track {
+        width: min(62%, 340px); height: 6px; margin: 9px auto 0;
+        border-radius: 99px; background: rgba(0, 0, 0, 0.38);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+      .timer-fill {
+        height: 100%; width: 100%; border-radius: 99px;
+        background: linear-gradient(90deg, #ffb03a, #ffd93d);
+        transform-origin: left center;
+        transition: transform 0.1s linear;
+      }
+      .timer-track.danger .timer-fill { background: linear-gradient(90deg, #fe2c55, #ff7a45); }
+      .stats-line {
+        margin-top: 8px;
+        font-size: 13.5px; font-weight: 700; letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.92);
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+      }
+      .stats-line b { color: #ffd93d; font-variant-numeric: tabular-nums; }
+      .stats-line .sep { margin: 0 9px; color: rgba(255, 255, 255, 0.45); }
+      .corner-btns {
+        position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px;
+        display: flex; flex-direction: column; gap: 10px; z-index: 5;
+      }
+      .icon-btn {
+        width: 42px; height: 42px; border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(24, 14, 8, 0.72); color: #fff; cursor: pointer;
+        display: grid; place-items: center; padding: 0;
+      }
+      .icon-btn:active { transform: scale(0.92); }
+      .icon-btn svg { width: 21px; height: 21px; }
+      .hint {
+        position: absolute; left: 50%; transform: translateX(-50%);
+        bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        margin: 0; white-space: nowrap; z-index: 4;
+        font-size: 13.5px; font-weight: 700; letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.95);
+        background: rgba(24, 14, 8, 0.68);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 99px; padding: 6px 16px;
+        pointer-events: none;
+      }
+      .overlay {
+        position: absolute; inset: 0; z-index: 6;
+        display: flex; align-items: center; justify-content: center;
+        padding: 22px;
+        background: rgba(16, 9, 5, 0.34);
+      }
+      .overlay.hidden { display: none; }
+      .card {
+        width: min(400px, 100%);
+        background: rgba(34, 21, 13, 0.94);
+        border: 1px solid rgba(255, 217, 160, 0.28);
+        border-radius: 26px;
+        padding: 24px 24px 20px;
+        text-align: center;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        animation: cardIn 0.38s cubic-bezier(0.2, 1.4, 0.4, 1);
+      }
+      @keyframes cardIn { from { transform: translateY(18px) scale(0.96); opacity: 0; } }
+      .card h2 { margin: 0; font-size: clamp(27px, 7.6vw, 34px); font-weight: 900; letter-spacing: 1px; line-height: 1.2; white-space: nowrap; }
+      .card h2 .num { color: #ffd93d; }
+      .card .sub { margin: 10px 0 0; font-size: 15px; color: rgba(255, 255, 255, 0.78); font-weight: 600; line-height: 1.6; }
+      .rules { list-style: none; margin: 18px 0 4px; padding: 0; text-align: left; display: grid; gap: 10px; }
+      .rules li {
+        display: flex; gap: 10px; align-items: center;
+        font-size: 15.5px; font-weight: 700; line-height: 1.45;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 14px; padding: 10px 14px;
+      }
+      .rules .dot {
+        flex: none; width: 32px; height: 32px; border-radius: 10px;
+        display: grid; place-items: center; font-size: 14px; font-weight: 900; color: #fff;
+      }
+      .big-btn {
+        margin-top: 20px; width: 100%; min-height: 58px;
+        border: none; border-radius: 18px; cursor: pointer;
+        background: linear-gradient(180deg, #ff4d6d, #fe2c55);
+        color: #fff; font-size: 21px; font-weight: 900; letter-spacing: 3px;
+        font-family: inherit;
+        box-shadow: 0 8px 0 #b3122f, 0 16px 30px rgba(254, 44, 85, 0.4);
+        transition: transform 0.06s ease, box-shadow 0.06s ease;
+      }
+      .big-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 #b3122f; }
+      .fine { margin: 14px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.6); font-weight: 600; }
+      .title-badge {
+        display: inline-block; margin-top: 12px;
+        background: #ffd93d; color: #5c3d02;
+        font-size: 16px; font-weight: 900; letter-spacing: 1px;
+        padding: 7px 18px; border-radius: 99px;
+        transform: rotate(-2deg);
+        box-shadow: 0 4px 14px rgba(255, 217, 61, 0.4);
+      }
+      .end-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+      .end-stat {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 16px; padding: 12px 8px 10px;
+      }
+      .end-stat b { display: block; font-size: 26px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+      .end-stat span { font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, 0.65); }
+      .fish-quote { margin: 16px 0 0; font-size: 15.5px; font-weight: 800; color: #ffd93d; line-height: 1.55; }
+      @media (prefers-reduced-motion: reduce) {
+        .timer-pill.danger .timer-num, .card { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <canvas id="game" width="720" height="1280" role="img" aria-label="木案板上躺着一条厚实立体的短胖鲫鱼 鱼身收窄不铺满案板 背部暗腹侧亮圆肚子有体积 四角摆着番茄葱辣椒柠檬蒜和姜 菜刀是侧面透视的窄长竖刀 竖直刃线朝向案板 把手与刀身一体连在下边 点哪就竖着切到哪 刀痕也是竖线"></canvas>
+
+      <div class="hud" aria-label="游戏状态">
+        <h1><span class="num">30</span>秒内切中这条鱼</h1>
+        <div class="timer-pill" id="timerPill">
+          <span class="timer-num" id="timerNum">30.0</span>
+          <span class="timer-unit">秒</span>
+        </div>
+        <div class="timer-track" id="timerTrack"><div class="timer-fill" id="timerFill"></div></div>
+        <div class="stats-line">
+          出刀 <b id="numChops">0</b><span class="sep">·</span>鱼躲开 <b id="numDodges">0</b><span class="sep">·</span>切碎配料 <b id="numVeg">0</b>
+        </div>
+      </div>
+
+      <div class="corner-btns">
+        <button class="icon-btn" id="soundBtn" aria-label="关闭声音" title="声音">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+          <svg id="soundOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="m16 9 6 6M22 9l-6 6"/></svg>
+        </button>
+        <button class="icon-btn" id="restartBtn" aria-label="重新开始" title="重新开始">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.3"/><path d="M3 4v5h5"/></svg>
+        </button>
+      </div>
+
+      <p class="hint">点哪砍哪　按住拖动追着鱼砍</p>
+
+      <div class="overlay" id="startOverlay">
+        <div class="card">
+          <h2><span class="num">30</span>秒内切中这条鱼</h2>
+          <p class="sub">它就躺在案板上 躺得明明白白<br />你能切中它一刀算我输</p>
+          <ul class="rules">
+            <li><span class="dot" style="background:#fe2c55">30</span>三十秒内切中鱼一次 你就赢了</li>
+            <li><span class="dot" style="background:#2e9e5b">切</span>葱姜蒜随便切 切碎不扣分</li>
+            <li><span class="dot" style="background:#e8930c">滑</span>提醒一句 这条鱼有点滑</li>
+          </ul>
+          <button class="big-btn" id="startBtn">开始砍鱼</button>
+          <p class="fine">点哪菜刀就落到哪</p>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="endOverlay">
+        <div class="card">
+          <h2>时间到 你输啦</h2>
+          <div class="title-badge" id="endTitle">鱼见愁（自封）</div>
+          <div class="end-stats">
+            <div class="end-stat"><b id="endChops">0</b><span>一共出刀</span></div>
+            <div class="end-stat"><b id="endDodges">0</b><span>鱼躲开的次数</span></div>
+            <div class="end-stat"><b id="endVeg">0</b><span>切碎的配料</span></div>
+            <div class="end-stat"><b id="endNear">—</b><span>最近一次差多少</span></div>
+          </div>
+          <p class="fish-quote" id="endQuote">鱼说 刀不错 案板也挺结实</p>
+          <button class="big-btn" id="againBtn">不服再来</button>
+          <p class="fine" id="endFine">它一根鳞片都没掉</p>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+        var W = 720, H = 1280;
+        var canvas = document.getElementById("game");
+        var ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* 固定层 案板预合成一张 刀痕水痕画进去就不管了 每帧只贴图不重描 */
+        var boardLayer = document.createElement("canvas");
+        var boardCtx = boardLayer.getContext("2d");
+        var marksLayer = document.createElement("canvas");
+        var marksCtx = marksLayer.getContext("2d");
+        var viewScale = 0, marksPainted = 0;
+        var spriteCache = {};
+
+        function buildBoardLayer() {
+          boardCtx.setTransform(viewScale, 0, 0, viewScale, 0, 0);
+          if (typeof IMG !== "undefined" && ready(IMG.board)) {
+            boardCtx.drawImage(IMG.board, -14, -14, W + 28, H + 28);
+          } else {
+            boardCtx.fillStyle = "#7a4e28";
+            boardCtx.fillRect(-14, -14, W + 28, H + 28);
+          }
+        }
+        function fitCanvas() {
+          var stageW = canvas.clientWidth || W;
+          var scale = clamp(stageW / W * Math.min(window.devicePixelRatio || 1, 2), 0.7, 1.25);
+          if (viewScale && Math.abs(scale - viewScale) < 0.04) return;
+          viewScale = scale;
+          canvas.width = Math.round(W * scale);
+          canvas.height = Math.round(H * scale);
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+          boardLayer.width = canvas.width;
+          boardLayer.height = canvas.height;
+          buildBoardLayer();
+          /* 尺寸变了也别把案板上的刀痕弄丢 */
+          var oldMarks = null;
+          if (marksPainted > 0 && marksLayer.width > 0) {
+            oldMarks = document.createElement("canvas");
+            oldMarks.width = marksLayer.width; oldMarks.height = marksLayer.height;
+            oldMarks.getContext("2d").drawImage(marksLayer, 0, 0);
+          }
+          marksLayer.width = canvas.width;
+          marksLayer.height = canvas.height;
+          marksCtx.setTransform(scale, 0, 0, scale, 0, 0);
+          if (oldMarks) {
+            marksCtx.save();
+            marksCtx.setTransform(1, 0, 0, 1, 0, 0);
+            marksCtx.drawImage(oldMarks, 0, 0, marksLayer.width, marksLayer.height);
+            marksCtx.restore();
+          }
+          spriteCache = {};
+        }
+        window.addEventListener("resize", fitCanvas);
+
+        function rand(a, b) { return a + Math.random() * (b - a); }
+        function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+        function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+        function dist(x1, y1, x2, y2) { var dx = x2 - x1, dy = y2 - y1; return Math.sqrt(dx * dx + dy * dy); }
+        function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+        function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+        function angleLerp(a, b, t) {
+          var d = (b - a) % (Math.PI * 2);
+          if (d > Math.PI) d -= Math.PI * 2;
+          if (d < -Math.PI) d += Math.PI * 2;
+          return a + d * t;
+        }
+        function angleDiff(a, b) {
+          var d = Math.abs((b - a) % (Math.PI * 2));
+          return d > Math.PI ? Math.PI * 2 - d : d;
+        }
+
+        /* 素材 */
+        var IMG = {};
+        ["board", "tomato", "scallion", "chili", "lemon", "garlic", "ginger"].forEach(function (name) {
+          var im = new Image();
+          im.decoding = "async";
+          im.onload = function () { buildBoardLayer(); spriteCache = {}; };
+          im.src = "assets/" + name + ".webp";
+          IMG[name] = im;
+        });
+        function ready(im) { return im && im.complete && im.naturalWidth > 0; }
+        /* 阴影剪影按显示尺寸预渲染一次 不再拿原图每帧压 */
+        function shadowSprite(name, logicalW) {
+          var key = "sh:" + name + ":" + Math.round(logicalW);
+          if (spriteCache[key]) return spriteCache[key];
+          if (!ready(IMG[name])) return null;
+          var im = IMG[name];
+          var logicalH = logicalW * im.naturalHeight / im.naturalWidth;
+          var c = document.createElement("canvas");
+          c.width = Math.max(2, Math.round(logicalW * viewScale));
+          c.height = Math.max(2, Math.round(logicalH * viewScale));
+          var g = c.getContext("2d");
+          g.drawImage(im, 0, 0, c.width, c.height);
+          g.globalCompositeOperation = "source-in";
+          g.fillStyle = "#1a0d04";
+          g.fillRect(0, 0, c.width, c.height);
+          var spr = { canvas: c, w: logicalW, h: logicalH };
+          spriteCache[key] = spr;
+          return spr;
+        }
+        /* 配料连影子一起预合成一张小图 每帧贴一次就行 */
+        function vegSprite(v) {
+          var key = "veg:" + v.type;
+          if (spriteCache[key]) return spriteCache[key];
+          if (!ready(IMG[v.type])) return null;
+          var im = IMG[v.type];
+          var ih = v.w * im.naturalHeight / im.naturalWidth;
+          var pad = 30;
+          var lw = v.w + pad * 2, lh = ih + pad * 2;
+          var c = document.createElement("canvas");
+          c.width = Math.round(lw * viewScale);
+          c.height = Math.round(lh * viewScale);
+          var g = c.getContext("2d");
+          g.setTransform(viewScale, 0, 0, viewScale, 0, 0);
+          g.translate(lw / 2, lh / 2);
+          g.rotate(v.rot);
+          var sh = shadowSprite(v.type, v.w);
+          if (sh) {
+            g.globalAlpha = 0.3;
+            g.drawImage(sh.canvas, -v.w / 2 + 7, -ih / 2 + 11, v.w, ih);
+            g.globalAlpha = 1;
+          }
+          g.drawImage(im, -v.w / 2, -ih / 2, v.w, ih);
+          var spr = { canvas: c, w: lw, h: lh };
+          spriteCache[key] = spr;
+          return spr;
+        }
+        /* 刀痕水痕只画一次进固定层 砍再多也不拖慢 */
+        function paintCutMark(x, y, angle, len, alpha, width) {
+          marksCtx.save();
+          marksCtx.translate(x, y);
+          marksCtx.rotate(angle);
+          marksCtx.lineCap = "round";
+          marksCtx.strokeStyle = "rgba(46,26,12," + alpha + ")";
+          marksCtx.lineWidth = width;
+          marksCtx.beginPath();
+          marksCtx.moveTo(0, -len / 2);
+          marksCtx.lineTo(0, len / 2);
+          marksCtx.stroke();
+          marksCtx.strokeStyle = "rgba(255,226,180," + (alpha * 0.35) + ")";
+          marksCtx.lineWidth = 1.4;
+          marksCtx.beginPath();
+          marksCtx.moveTo(3, -len / 2);
+          marksCtx.lineTo(3, len / 2);
+          marksCtx.stroke();
+          marksCtx.restore();
+          marksPainted++;
+        }
+        function paintWaterMark(x1, y1, x2, y2, width) {
+          marksCtx.save();
+          marksCtx.lineCap = "round";
+          marksCtx.strokeStyle = "rgba(196,232,244,0.07)";
+          marksCtx.lineWidth = width;
+          marksCtx.beginPath(); marksCtx.moveTo(x1, y1); marksCtx.lineTo(x2, y2); marksCtx.stroke();
+          marksCtx.strokeStyle = "rgba(255,255,255,0.09)";
+          marksCtx.lineWidth = width * 0.32;
+          marksCtx.beginPath(); marksCtx.moveTo(x1, y1 - 8); marksCtx.lineTo(x2, y2 - 8); marksCtx.stroke();
+          marksCtx.restore();
+          marksPainted++;
+        }
+        function clearMarks() {
+          marksCtx.save();
+          marksCtx.setTransform(1, 0, 0, 1, 0, 0);
+          marksCtx.clearRect(0, 0, marksLayer.width, marksLayer.height);
+          marksCtx.restore();
+          marksPainted = 0;
+        }
+
+        /* 音效 全部合成 */
+        var audioCtx = null, muted = false;
+        function ensureAudio() {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        }
+        function tone(freqFrom, freqTo, dur, type, vol, delay) {
+          if (!audioCtx || muted) return;
+          var t0 = audioCtx.currentTime + (delay || 0);
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freqFrom, t0);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(freqTo, 1), t0 + dur);
+          gain.gain.setValueAtTime(vol || 0.15, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t0); osc.stop(t0 + dur + 0.02);
+        }
+        var noiseBuf = null;
+        function noiseBurst(dur, filterFreq, vol, type, sweepTo) {
+          if (!audioCtx || muted) return;
+          var t0 = audioCtx.currentTime;
+          if (!noiseBuf) {
+            noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+            var data = noiseBuf.getChannelData(0);
+            for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+          }
+          var src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
+          var filter = audioCtx.createBiquadFilter();
+          filter.type = type || "lowpass";
+          filter.frequency.setValueAtTime(filterFreq, t0);
+          if (sweepTo) filter.frequency.exponentialRampToValueAtTime(sweepTo, t0 + dur);
+          var gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(vol, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          src.connect(filter).connect(gain).connect(audioCtx.destination);
+          src.start(t0, Math.random() * 0.5, dur + 0.02);
+        }
+        var sfx = {
+          whoosh: function () { noiseBurst(0.11, 3000, 0.09, "bandpass", 600); },
+          thock: function () { tone(140, 58, 0.13, "sine", 0.34); noiseBurst(0.06, 800, 0.2, "lowpass"); },
+          slice: function () { noiseBurst(0.1, 5200, 0.15, "highpass"); tone(520, 880, 0.09, "triangle", 0.09); },
+          slip: function () { noiseBurst(0.16, 1400, 0.1, "bandpass", 3800); tone(420, 760, 0.13, "sine", 0.06); },
+          flop: function () { tone(260, 440, 0.11, "sine", 0.07); noiseBurst(0.09, 900, 0.08, "lowpass"); },
+          tick: function () { tone(1050, 1050, 0.05, "square", 0.05); },
+          laugh: function () { tone(880, 1320, 0.11, "sine", 0.12); tone(880, 1320, 0.11, "sine", 0.12, 0.14); tone(990, 1560, 0.16, "sine", 0.12, 0.28); },
+          sad: function () { tone(392, 392, 0.22, "triangle", 0.13); tone(370, 370, 0.22, "triangle", 0.13, 0.24); tone(349, 330, 0.42, "triangle", 0.13, 0.48); },
+          yawn: function () { tone(520, 240, 0.55, "sine", 0.1); tone(340, 190, 0.5, "triangle", 0.06, 0.08); },
+          pop: function () { tone(300, 720, 0.09, "sine", 0.12); },
+          slap: function () { tone(180, 90, 0.09, "sine", 0.12); noiseBurst(0.05, 700, 0.07, "lowpass"); },
+          creak: function () { tone(90, 210, 0.8, "sawtooth", 0.05); tone(140, 260, 0.7, "sawtooth", 0.03, 0.15); noiseBurst(0.5, 420, 0.06, "bandpass", 900); },
+          boardVoice: function () {
+            tone(196, 147, 0.16, "square", 0.07); tone(220, 165, 0.16, "square", 0.07, 0.2);
+            tone(262, 196, 0.2, "square", 0.08, 0.42); tone(330, 175, 0.34, "square", 0.09, 0.68);
+          }
+        };
+
+        var TAUNTS_NEAR = ["哎 就差一点", "吓死鱼了", "差一根葱的距离", "好险好险", "你瞄的我尾巴吧", "滑不溜秋说的就是我"];
+        var TAUNTS_FAR = ["砍空气呢", "我在这边", "刀法不错 方向错了", "案板说它很疼", "要不先切个葱冷静下"];
+        var TAUNTS_IDLE = ["来呀", "刀呢刀呢", "我躺好了哦", "三十秒很快的", "你看我多乖"];
+        var TAUNTS_VEG = ["对对 切它", "葱葱立大功", "配料比我好切吧", "切碎了记得下锅"];
+        var TAUNTS_LATE = ["时间不多了哦", "快快快", "我都困了", "最后一搏呢"];
+        var TAUNTS_COOL = ["就这？", "墨镜一戴 谁也不爱", "慢慢砍 我抽根烟", "这刀法 还得练"];
+        var TAUNTS_YAWN = ["哈～ 等困了", "哈欠都打出来了", "你到底砍不砍"];
+        var TAUNTS_BLIND = ["蒙着眼你也切不着", "我闭眼 你随意", "布条一蒙 谁也不服"];
+        var TAUNTS_TEASE = ["来呀 往这砍", "凑近点给你砍", "这儿这儿 别客气"];
+
+        /* 配料固定摆在四角和两侧 跟参考画面一样 切碎了过一会又长回来 */
+        var VEG_DEFS = [
+          { type: "chili",    name: "辣椒", x: 88,  y: 252,  w: 150, rot: -0.32, r: 74, colors: ["#e5484d", "#c22f35", "#7ac74f"] },
+          { type: "lemon",    name: "柠檬", x: 628, y: 246,  w: 168, rot: 0.06,  r: 78, colors: ["#ffd93d", "#f5b921", "#fff3c4"] },
+          { type: "garlic",   name: "蒜末", x: 82,  y: 918,  w: 152, rot: 0.04,  r: 70, colors: ["#f6f1e3", "#e6dcc4", "#ffffff"] },
+          { type: "ginger",   name: "姜片", x: 640, y: 912,  w: 142, rot: 0.3,   r: 68, colors: ["#e3b877", "#cfa15c", "#f2d5a0"] },
+          { type: "tomato",   name: "番茄", x: 100, y: 1152, w: 186, rot: -0.05, r: 88, colors: ["#ef5350", "#e5484d", "#ffb3ab"] },
+          { type: "scallion", name: "葱花", x: 618, y: 1146, w: 216, rot: 0.18,  r: 92, colors: ["#3fae5a", "#8fd694", "#eef7e4"] }
+        ];
+
+        var G = {
+          mode: "ready", timeLeft: 30,
+          chops: 0, dodges: 0, vegCut: 0,
+          nearBest: Infinity, shake: 0, elapsed: 0,
+          lastWholeSec: 30, endTimer: 0, endShown: false,
+          lastNearTextAt: -9, coolShownAt: -99,
+          failStreak: 0, boardLift: 0, boardLiftV: 0, boardLiftTarget: 0,
+          boardEaster: false, teaseTimer: 7, idleTauntArmed: true
+        };
+        /* 短胖鲫鱼 头朝右 鱼身整体收窄 不铺满案板 靠厚度和圆肚子立体 */
+        var FISH_LEN = 360;
+        var fish = {
+          x: 348, y: 660, angle: -0.18, flip: 1, flipScale: 1,
+          mode: "idle", t: 0, dur: 0.2, windDur: 0.07, moveKind: "",
+          fromX: 0, fromY: 0, toX: 0, toY: 0,
+          fromAngle: 0, toAngle: 0, fromFlip: 1, toFlip: 1,
+          hop: 0, idleTimer: 2.6, coolUntil: 0, smokeTimer: 0, danceT: 0,
+          bend: 0, bendDir: 1, squashX: 1, squashY: 1, wobble: 0,
+          tauntMode: null, tauntT: 0, tauntDur: 2, slapT: 0, slapCycle: -1
+        };
+        /* 竖着切 侧面透视的窄长竖刀 刃线竖直 落在案板上是一条竖线
+           锚点是竖刃线正中 落刀点就是手指点 刃线半长 60
+           把手与刀身一体 连在刀身下边 */
+        var KNIFE_EDGE_HALF = 60;
+        var KNIFE_REST = { x: 492, y: 872 };
+        var knife = {
+          x: KNIFE_REST.x, y: KNIFE_REST.y, tx: KNIFE_REST.x, ty: KNIFE_REST.y,
+          held: false, lift: 0.25, press: 0,
+          active: false, t: 0, impacted: false, lastChopAt: -9, slipCooldownUntil: 0
+        };
+        var pendingChop = null;
+        function spawnParticle(p) { if (particles.length < 80) particles.push(p); }
+        var veggies = [], particles = [], floatTexts = [];
+        var taunt = { text: "", until: 0, born: 0 };
+        var pointer = { x: W / 2, y: H / 2, inside: false, down: false };
+
+        var el = {
+          timerPill: document.getElementById("timerPill"),
+          timerTrack: document.getElementById("timerTrack"),
+          timerNum: document.getElementById("timerNum"),
+          timerFill: document.getElementById("timerFill"),
+          numChops: document.getElementById("numChops"),
+          numDodges: document.getElementById("numDodges"),
+          numVeg: document.getElementById("numVeg"),
+          startOverlay: document.getElementById("startOverlay"),
+          endOverlay: document.getElementById("endOverlay")
+        };
+        function syncHud() {
+          el.numChops.textContent = G.chops;
+          el.numDodges.textContent = G.dodges;
+          el.numVeg.textContent = G.vegCut;
+        }
+        var timerShown = -1, timerDanger = null;
+        function syncTimer() {
+          var t = Math.max(0, G.timeLeft);
+          var tenth = Math.round(t * 10);
+          if (tenth !== timerShown) {
+            timerShown = tenth;
+            el.timerNum.textContent = (tenth / 10).toFixed(1);
+            el.timerFill.style.transform = "scaleX(" + (t / 30) + ")";
+          }
+          var danger = G.mode === "playing" && t <= 5.05;
+          if (danger !== timerDanger) {
+            timerDanger = danger;
+            el.timerPill.classList.toggle("danger", danger);
+            el.timerTrack.classList.toggle("danger", danger);
+          }
+        }
+        function say(text, dur) {
+          taunt.text = text;
+          ctx.font = "800 27px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          taunt.width = ctx.measureText(text).width;
+          taunt.born = G.elapsed;
+          taunt.until = G.elapsed + (dur || 1.5);
+        }
+
+        /* 鱼身近似一条线段 刀刃是落刀点上下的一条竖线段 竖着切 */
+        function segDist(px, py, x1, y1, x2, y2) {
+          var dx = x2 - x1, dy = y2 - y1;
+          var len2 = dx * dx + dy * dy || 1;
+          var t = clamp(((px - x1) * dx + (py - y1) * dy) / len2, 0, 1);
+          return dist(px, py, x1 + dx * t, y1 + dy * t);
+        }
+        function segSegDist(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
+          var d1 = (bx2 - bx1) * (ay1 - by1) - (by2 - by1) * (ax1 - bx1);
+          var d2 = (bx2 - bx1) * (ay2 - by1) - (by2 - by1) * (ax2 - bx1);
+          var d3 = (ax2 - ax1) * (by1 - ay1) - (ay2 - ay1) * (bx1 - ax1);
+          var d4 = (ax2 - ax1) * (by2 - ay1) - (ay2 - ay1) * (bx2 - ax1);
+          if (((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0))) return 0;
+          return Math.min(
+            segDist(ax1, ay1, bx1, by1, bx2, by2),
+            segDist(ax2, ay2, bx1, by1, bx2, by2),
+            segDist(bx1, by1, ax1, ay1, ax2, ay2),
+            segDist(bx2, by2, ax1, ay1, ax2, ay2)
+          );
+        }
+        /* 鱼身线段 尾根到鱼头 不对称 */
+        var FISH_TAIL = -150, FISH_HEAD = 155, FISH_RY = 84;
+        function fishSegOut(cx, cy, ang, out) {
+          var ax = Math.cos(ang), ay = Math.sin(ang);
+          out.x1 = cx + ax * FISH_TAIL; out.y1 = cy + ay * FISH_TAIL;
+          out.x2 = cx + ax * FISH_HEAD; out.y2 = cy + ay * FISH_HEAD;
+          return out;
+        }
+        var segTmp = { x1: 0, y1: 0, x2: 0, y2: 0 };
+        function clearanceAt(cx, cy, ang, px, py) {
+          fishSegOut(cx, cy, ang, segTmp);
+          return segSegDist(segTmp.x1, segTmp.y1, segTmp.x2, segTmp.y2, px, py - KNIFE_EDGE_HALF, px, py + KNIFE_EDGE_HALF) - FISH_RY;
+        }
+        function segInBoard(cx, cy, ang, mx, top, bottom) {
+          fishSegOut(cx, cy, ang, segTmp);
+          return segTmp.x1 >= mx && segTmp.x1 <= W - mx && segTmp.x2 >= mx && segTmp.x2 <= W - mx &&
+            segTmp.y1 >= top && segTmp.y1 <= bottom && segTmp.y2 >= top && segTmp.y2 <= bottom;
+        }
+        function fishClearance(px, py) {
+          return clearanceAt(fish.x, fish.y, fish.angle, px, py);
+        }
+
+        /* 动作衔接 先弓身起势 再滑开 最后甩尾停稳 */
+        function startFishMove(tx, ty, tAngle, tFlip, dur, kind) {
+          fish.mode = "windup";
+          fish.moveKind = kind || "flop";
+          fish.t = 0; fish.dur = dur;
+          fish.windDur = kind === "dodge" ? 0.065 : 0.11;
+          fish.fromX = fish.x; fish.fromY = fish.y;
+          fish.toX = tx; fish.toY = ty;
+          fish.fromAngle = fish.angle; fish.toAngle = tAngle;
+          fish.fromFlip = fish.flipScale; fish.toFlip = tFlip;
+          var mx = tx - fish.x, my = ty - fish.y;
+          var cross = Math.cos(fish.angle) * my - Math.sin(fish.angle) * mx;
+          fish.bendDir = cross >= 0 ? 1 : -1;
+          fish.tauntMode = null;
+        }
+        function beginDash() {
+          fish.mode = "dash";
+          fish.t = 0;
+          var wdx = fish.toX - fish.fromX, wdy = fish.toY - fish.fromY;
+          var wlen = Math.sqrt(wdx * wdx + wdy * wdy) || 1;
+          paintWaterMark(
+            fish.fromX - wdx / wlen * 42, fish.fromY + 38 - wdy / wlen * 42,
+            fish.toX + wdx / wlen * 30, fish.toY + 38 + wdy / wlen * 30,
+            rand(26, 40));
+          for (var k = 0; k < 4; k++) {
+            spawnParticle({
+              kind: "drop", x: fish.x + rand(-80, 80), y: fish.y + rand(-10, 34),
+              vx: rand(-120, 120), vy: rand(-170, -40), g: 640,
+              life: rand(0.25, 0.45), t: 0, size: rand(2.5, 5.5), color: "#cfeef7"
+            });
+          }
+        }
+        /* 贴着刀刃刚刚好滑开 位移不大 转身翻面 落点离刃口只留一小条缝 */
+        function fishDodge(px, py, big) {
+          var awayX = fish.x - px, awayY = fish.y - py;
+          var awayD = Math.sqrt(awayX * awayX + awayY * awayY) || 1;
+          awayX /= awayD; awayY /= awayD;
+          var idealGap = rand(8, 26);
+          var idealDisp = big ? rand(112, 162) : rand(72, 118);
+          var best = null, bestScore = Infinity;
+          var fallback = null, fallbackScore = -Infinity;
+          for (var i = 0; i < 240; i++) {
+            var dirAng = Math.atan2(awayY, awayX) + rand(-1.5, 1.5);
+            var disp = rand(52, 196);
+            var tx = fish.x + Math.cos(dirAng) * disp;
+            var ty = fish.y + Math.sin(dirAng) * disp;
+            if (tx < 178 || tx > W - 178 || ty < 378 || ty > 932) continue;
+            var delta = rand(0.35, 2.7) * (Math.random() < 0.5 ? -1 : 1);
+            if (Math.random() < 0.22) delta = Math.PI + rand(-0.5, 0.5);
+            var tAngle = fish.angle + delta;
+            if (!segInBoard(tx, ty, tAngle, 34, 222, 1092)) continue;
+            var clear = clearanceAt(tx, ty, tAngle, px, py);
+            var fbScore = clear - disp * 0.25;
+            if (fbScore > fallbackScore) {
+              fallbackScore = fbScore;
+              fallback = { x: tx, y: ty, angle: tAngle, clear: clear };
+            }
+            if (clear < 3 || clear > 58) continue;
+            var score = Math.abs(clear - idealGap) * 2.1
+              + Math.abs(disp - idealDisp) * 0.4
+              - Math.min(angleDiff(fish.angle, tAngle), 2.2) * 26
+              + rand(0, 9);
+            for (var vi = 0; vi < veggies.length; vi++) {
+              var vv = veggies[vi];
+              if (vv.alive && dist(tx, ty, vv.x, vv.y) < vv.r + 60) score += 26;
+            }
+            if (score < bestScore) {
+              bestScore = score;
+              best = { x: tx, y: ty, angle: tAngle, clear: clear };
+            }
+          }
+          var target = best || fallback || { x: W / 2, y: 660, angle: fish.angle + 1.2, clear: 30 };
+          var tFlip = Math.random() < 0.45 ? -fish.flip : fish.flip;
+          startFishMove(target.x, target.y, target.angle, tFlip, big ? 0.21 : 0.19, "dodge");
+          sfx.slip();
+          return target.clear;
+        }
+        function fishFlopIdle() {
+          var tx = clamp(fish.x + rand(-110, 110), 205, W - 205);
+          var ty = clamp(fish.y + rand(-140, 140), 425, 900);
+          var tAngle = fish.angle + rand(-1.1, 1.1);
+          if (!segInBoard(tx, ty, tAngle, 40, 232, 1082)) {
+            fish.idleTimer = rand(1.2, 2.2);
+            return;
+          }
+          if (knife.held && clearanceAt(tx, ty, tAngle, knife.x, knife.y) < 30) {
+            fish.idleTimer = rand(0.8, 1.5);
+            return;
+          }
+          startFishMove(tx, ty, tAngle, Math.random() < 0.3 ? -fish.flip : fish.flip, 0.4, "flop");
+          sfx.flop();
+        }
+        /* 偶尔主动往刀边凑 贴着刃口逗玩家 */
+        function fishTease() {
+          if (!knife.held || !pointer.inside || fish.mode !== "idle" || fish.tauntMode) return;
+          if (fishClearance(knife.x, knife.y) < 44) return;
+          var toKnife = Math.atan2(knife.y - fish.y, knife.x - fish.x);
+          var best = null, bestScore = Infinity;
+          for (var i = 0; i < 300; i++) {
+            var dirAng = toKnife + rand(-0.85, 0.85);
+            var disp = rand(66, 178);
+            var tx = fish.x + Math.cos(dirAng) * disp;
+            var ty = fish.y + Math.sin(dirAng) * disp;
+            if (tx < 182 || tx > W - 182 || ty < 385 || ty > 925) continue;
+            var tAngle = fish.angle + rand(-0.9, 0.9);
+            if (!segInBoard(tx, ty, tAngle, 36, 228, 1088)) continue;
+            var clear = clearanceAt(tx, ty, tAngle, knife.x, knife.y);
+            if (clear < 15 || clear > 40) continue;
+            var score = Math.abs(clear - 24) + rand(0, 12);
+            if (score < bestScore) { bestScore = score; best = { x: tx, y: ty, angle: tAngle }; }
+          }
+          if (!best) return;
+          startFishMove(best.x, best.y, best.angle, fish.flip, 0.36, "tease");
+          say(pick(TAUNTS_TEASE), 1.7);
+          sfx.flop();
+        }
+        function maybeCool() {
+          if (G.elapsed - G.coolShownAt < 7) return;
+          G.coolShownAt = G.elapsed;
+          fish.coolUntil = G.elapsed + 2.4;
+          fish.tauntMode = null;
+          say(pick(TAUNTS_COOL), 2);
+        }
+        /* 停手两秒 随机打哈欠或布条蒙眼 */
+        function startIdleTaunt() {
+          fish.tauntMode = Math.random() < 0.5 ? "yawn" : "blindfold";
+          fish.tauntT = 0;
+          fish.tauntDur = 2.1;
+          G.idleTauntArmed = false;
+          if (fish.tauntMode === "yawn") { say(pick(TAUNTS_YAWN), 1.9); sfx.yawn(); }
+          else { say(pick(TAUNTS_BLIND), 1.9); sfx.pop(); }
+        }
+
+        /* 躲开只记在出刀头上 一刀最多记一次 没出刀的滑开不计数 */
+        function countDodge() {
+          if (G.dodges < G.chops) G.dodges++;
+          syncHud();
+        }
+        function floatText(x, y, text, color, size) {
+          floatTexts.push({ x: x, y: y, text: text, color: color || "#ffffff", size: size || 30, t: 0, life: 0.95 });
+        }
+        function chop(x, y) {
+          if (G.mode !== "playing") return;
+          knife.tx = x; knife.ty = y; knife.held = true;
+          if (knife.active && knife.t < 0.72) { pendingChop = { x: x, y: y }; return; }
+          pendingChop = null;
+          G.chops++;
+          syncHud();
+          knife.x = x; knife.y = y;
+          knife.active = true; knife.t = 0; knife.impacted = false;
+          knife.lastChopAt = G.elapsed;
+          G.idleTauntArmed = true;
+          fish.tauntMode = null;
+          sfx.whoosh();
+          var clear = fishClearance(x, y);
+          if (clear < 96) {
+            var moving = fish.mode === "windup" || fish.mode === "dash";
+            var destClear = moving
+              ? clearanceAt(fish.toX, fish.toY, fish.toAngle, x, y) : -999;
+            var gap = null;
+            if (!moving || destClear < 10) {
+              gap = fishDodge(x, y, clear < 34);
+            } else {
+              gap = destClear;
+            }
+            countDodge();
+            if (gap !== null && gap >= 0 && gap < G.nearBest) G.nearBest = gap;
+            if (clear < 30) {
+              if (G.elapsed - G.lastNearTextAt > 0.9) {
+                G.lastNearTextAt = G.elapsed;
+                floatText(x, y - 118, pick(["差一点！", "就差一鳞！", "擦边了！", "好险！"]), "#ffd93d", 36);
+              }
+              if (Math.random() < 0.65) say(pick(TAUNTS_NEAR));
+            } else if (Math.random() < 0.3) {
+              say(pick(TAUNTS_NEAR));
+            }
+            if (G.dodges % 9 === 0) maybeCool();
+          } else if (clear > 210 && Math.random() < 0.26) {
+            say(pick(TAUNTS_FAR));
+          }
+        }
+        function burstVeggie(v) {
+          for (var i = 0; i < 10; i++) {
+            var a = rand(0, Math.PI * 2), sp = rand(70, 320);
+            spawnParticle({
+              kind: (v.type === "scallion" || v.type === "chili" || v.type === "lemon") ? "ring" : "chunk",
+              x: v.x + rand(-24, 24), y: v.y + rand(-24, 24),
+              vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 200, g: 820,
+              life: rand(0.5, 0.95), t: 0, size: rand(6, 14),
+              color: pick(v.colors), rot: rand(0, 6.3), vr: rand(-14, 14)
+            });
+          }
+        }
+        function knifeImpact() {
+          sfx.thock();
+          if (!reducedMotion) G.shake = Math.max(G.shake, 3.2);
+          /* 竖刃线砍进案板 刀痕就是一条竖线 */
+          paintCutMark(knife.x + rand(-3, 3), knife.y,
+            rand(-0.025, 0.025),
+            rand(104, 124), rand(0.4, 0.55), rand(2.6, 4.2));
+          for (var i = 0; i < 3; i++) {
+            spawnParticle({
+              kind: "chunk", x: knife.x + rand(-8, 8), y: knife.y + rand(-52, 52),
+              vx: rand(-150, 150), vy: rand(-240, -70), g: 780,
+              life: rand(0.3, 0.55), t: 0, size: rand(2.5, 5), color: "#c98d4e",
+              rot: rand(0, 6.3), vr: rand(-12, 12)
+            });
+          }
+          /* 保险 刀落下时鱼身还贴着刃口就再滑一次 永远切不到 */
+          var movingNow = fish.mode === "windup" || fish.mode === "dash";
+          var destClearNow = movingNow ? clearanceAt(fish.toX, fish.toY, fish.toAngle, knife.x, knife.y) : -999;
+          if (fishClearance(knife.x, knife.y) < 6 && destClearNow < 10) {
+            countDodge();
+            fishDodge(knife.x, knife.y, true);
+            say("哎嘿 滑的");
+          }
+          var cutAny = false;
+          veggies.forEach(function (v) {
+            if (!v.alive) return;
+            if (segDist(v.x, v.y, knife.x, knife.y - KNIFE_EDGE_HALF, knife.x, knife.y + KNIFE_EDGE_HALF) < v.r) {
+              v.alive = false;
+              v.respawnT = rand(1.5, 2.2);
+              G.vegCut++;
+              cutAny = true;
+              burstVeggie(v);
+              floatText(v.x, v.y - v.r - 16, v.name + " +1", "#b8f0c8", 28);
+            }
+          });
+          if (cutAny) {
+            syncHud();
+            sfx.slice();
+            if (Math.random() < 0.32 && G.elapsed > taunt.until) say(pick(TAUNTS_VEG));
+          }
+        }
+
+        function resetRound() {
+          G.timeLeft = 30; G.chops = 0; G.dodges = 0; G.vegCut = 0;
+          G.nearBest = Infinity; G.shake = 0; G.lastWholeSec = 30;
+          G.endShown = false; G.endTimer = 0; G.lastNearTextAt = -9; G.coolShownAt = -99;
+          fish.x = 348; fish.y = 660; fish.angle = -0.18;
+          fish.flip = 1; fish.flipScale = 1; fish.mode = "idle";
+          fish.idleTimer = 2.6; fish.coolUntil = 0; fish.hop = 0;
+          fish.bend = 0; fish.squashX = 1; fish.squashY = 1; fish.wobble = 0;
+          fish.tauntMode = null; fish.slapT = 0; fish.slapCycle = -1;
+          G.teaseTimer = rand(5.5, 8.5); G.idleTauntArmed = true;
+          G.boardEaster = false; G.boardLiftTarget = 0;
+          knife.active = false; knife.held = false;
+          knife.x = KNIFE_REST.x; knife.y = KNIFE_REST.y;
+          knife.tx = KNIFE_REST.x; knife.ty = KNIFE_REST.y;
+          knife.lift = 0.25; knife.press = 0;
+          knife.lastChopAt = G.elapsed;
+          pendingChop = null; pointer.down = false;
+          particles = []; floatTexts = [];
+          clearMarks();
+          taunt.until = 0;
+          veggies = VEG_DEFS.map(function (d) {
+            return {
+              type: d.type, name: d.name, x: d.x, y: d.y, w: d.w, rot: d.rot,
+              r: d.r, colors: d.colors, alive: true, pop: 1, respawnT: 0
+            };
+          });
+          syncHud(); syncTimer();
+        }
+        function startGame() {
+          ensureAudio();
+          resetRound();
+          G.mode = "playing";
+          el.startOverlay.classList.add("hidden");
+          el.endOverlay.classList.add("hidden");
+          say("来 切我呀", 1.6);
+          sfx.flop();
+        }
+        function endGame() {
+          G.mode = "over";
+          G.timeLeft = 0;
+          syncTimer();
+          knife.active = false; knife.held = false;
+          knife.tx = KNIFE_REST.x; knife.ty = KNIFE_REST.y;
+          pendingChop = null; pointer.down = false;
+          fish.mode = "dance"; fish.danceT = 0;
+          fish.fromX = fish.x; fish.fromY = fish.y;
+          fish.fromAngle = fish.angle;
+          fish.coolUntil = G.elapsed + 999;
+          fish.tauntMode = null;
+          G.failStreak++;
+          /* 终极彩蛋 连输五局 案板亲自起来嘲讽 */
+          G.boardEaster = G.failStreak % 5 === 0;
+          if (G.boardEaster) {
+            G.boardLiftTarget = 1;
+            sfx.creak();
+            setTimeout(function () { sfx.boardVoice(); }, 620);
+            setTimeout(function () { sfx.laugh(); }, 1900);
+            for (var d = 0; d < 14; d++) {
+              spawnParticle({
+                kind: "chunk", x: rand(40, W - 40), y: rand(H - 190, H - 60),
+                vx: rand(-70, 70), vy: rand(-190, -50), g: 520,
+                life: rand(0.6, 1.2), t: 0, size: rand(3, 7), color: "#c98d4e",
+                rot: rand(0, 6.3), vr: rand(-10, 10)
+              });
+            }
+          } else {
+            say("嘿嘿 没切到吧", 2.6);
+            setTimeout(function () { sfx.laugh(); }, 750);
+          }
+          sfx.sad();
+          if (!reducedMotion && !G.boardEaster) {
+            for (var i = 0; i < 26; i++) {
+              spawnParticle({
+                kind: pick(["ring", "chunk"]), x: rand(60, W - 60), y: rand(-30, 80),
+                vx: rand(-40, 40), vy: rand(30, 140), g: 250,
+                life: rand(1.4, 2.4), t: 0, size: rand(6, 13),
+                color: pick(["#3fae5a", "#e5484d", "#ffd93d", "#f6f1e3", "#7fd4e8"]),
+                rot: rand(0, 6.3), vr: rand(-10, 10)
+              });
+            }
+          }
+          G.endTimer = G.boardEaster ? 3.6 : 1.25;
+        }
+        function showEndCard() {
+          var title, quote;
+          if (G.boardEaster) {
+            title = "案板都看不下去了"; quote = "案板说 你会不会玩儿？！";
+          } else if (G.chops === 0) {
+            title = "观鱼大师"; quote = "鱼说 你一刀没出 我都等困了";
+          } else if (G.vegCut >= 14) {
+            title = "配料粉碎机"; quote = "鱼说 葱姜蒜全碎了 就我没事";
+          } else if (G.nearBest <= 16) {
+            title = "就差一鳞"; quote = "鱼说 刚才那刀 我鳞都竖起来了";
+          } else if (G.chops >= 40) {
+            title = "案板杀手"; quote = "案板说 我跟你什么仇什么怨";
+          } else if (G.dodges >= 30) {
+            title = "案板雕刻家"; quote = "鱼说 案板上全是你的作品";
+          } else if (G.vegCut >= 7) {
+            title = "凉拌菜大厨"; quote = "鱼说 配料齐了 就差我了对吧";
+          } else {
+            title = "鱼见愁（自封）"; quote = "鱼说 刀不错 案板也挺结实";
+          }
+          document.getElementById("endTitle").textContent = title;
+          document.getElementById("endQuote").textContent = quote;
+          document.getElementById("endFine").textContent = G.boardEaster
+            ? "连输 " + G.failStreak + " 局 案板亲自下场了"
+            : "它一根鳞片都没掉 · 连输 " + G.failStreak + " 局";
+          document.getElementById("endChops").textContent = G.chops + " 刀";
+          document.getElementById("endDodges").textContent = G.dodges + " 次";
+          document.getElementById("endVeg").textContent = G.vegCut + " 份";
+          document.getElementById("endNear").textContent =
+            G.nearBest === Infinity ? "差得远呢" : Math.max(0.1, G.nearBest / 18).toFixed(1) + " 厘米";
+          el.endOverlay.classList.remove("hidden");
+          G.endShown = true;
+        }
+
+        function update(dt) {
+          G.elapsed += dt;
+          if (G.mode === "playing") {
+            G.timeLeft -= dt;
+            var whole = Math.ceil(G.timeLeft);
+            if (whole !== G.lastWholeSec) {
+              G.lastWholeSec = whole;
+              if (whole <= 5 && whole > 0) sfx.tick();
+              if (whole === 20 || whole === 10) maybeCool();
+              if (whole === 5) say("五秒 你慌不慌", 1.5);
+              if (whole === 3) say("三 二 一", 1.4);
+            }
+            if (G.timeLeft <= 0) endGame();
+            syncTimer();
+          }
+          if (G.mode === "over" && !G.endShown) {
+            G.endTimer -= dt;
+            if (G.endTimer <= 0) showEndCard();
+          }
+
+          /* 案板彩蛋的弹簧动画 */
+          G.boardLiftV += ((G.boardLiftTarget - G.boardLift) * 72 - G.boardLiftV * 10.5) * dt;
+          G.boardLift = clamp(G.boardLift + G.boardLiftV * dt, -0.06, 1.14);
+          if (Math.abs(G.boardLiftTarget - G.boardLift) < 0.002 && Math.abs(G.boardLiftV) < 0.01) {
+            G.boardLift = G.boardLiftTarget; G.boardLiftV = 0;
+          }
+
+          /* 鱼的动作 弓身起势 贴刃滑开 甩尾停稳 */
+          if (fish.mode === "windup") {
+            fish.t += dt;
+            var wp = clamp(fish.t / fish.windDur, 0, 1);
+            var we = easeOut(wp);
+            fish.squashX = 1 - 0.11 * we;
+            fish.squashY = 1 + 0.1 * we;
+            fish.bend = fish.bendDir * we;
+            fish.wobble = 0;
+            fish.hop = -0.06 * we;
+            fish.x = fish.fromX - (fish.toX - fish.fromX) * 0.045 * we;
+            fish.y = fish.fromY - (fish.toY - fish.fromY) * 0.045 * we;
+            if (wp >= 1) beginDash();
+          } else if (fish.mode === "dash") {
+            fish.t += dt;
+            var p = clamp(fish.t / fish.dur, 0, 1);
+            var e = easeOut(p);
+            fish.x = fish.fromX + (fish.toX - fish.fromX) * e;
+            fish.y = fish.fromY + (fish.toY - fish.fromY) * e;
+            fish.angle = angleLerp(fish.fromAngle, fish.toAngle, easeInOut(p));
+            fish.flipScale = fish.fromFlip + (fish.toFlip - fish.fromFlip) * easeInOut(p);
+            fish.hop = Math.sin(p * Math.PI) * 0.85;
+            fish.squashX = 1.09 - 0.09 * p;
+            fish.squashY = 0.93 + 0.07 * p;
+            fish.bend = fish.bendDir * (1 - 1.6 * easeInOut(p));
+            fish.wobble = Math.sin(p * Math.PI) * 0.03 * fish.bendDir;
+            if (p >= 1) {
+              fish.mode = "settle"; fish.t = 0;
+              fish.x = fish.toX; fish.y = fish.toY; fish.angle = fish.toAngle;
+              fish.flip = fish.toFlip; fish.flipScale = fish.flip;
+              for (var i = 0; i < 3; i++) {
+                spawnParticle({
+                  kind: "drop", x: fish.x + rand(-80, 80), y: fish.y + rand(10, 40),
+                  vx: rand(-100, 100), vy: rand(-130, -30), g: 560,
+                  life: rand(0.25, 0.45), t: 0, size: rand(2.5, 5), color: "#cfeef7"
+                });
+              }
+            }
+          } else if (fish.mode === "settle") {
+            fish.t += dt;
+            var sp = clamp(fish.t / 0.32, 0, 1);
+            var decay = Math.exp(-fish.t * 8.5);
+            fish.bend = fish.bendDir * 0.85 * Math.sin(fish.t * 27) * decay;
+            fish.wobble = Math.sin(fish.t * 24) * 0.055 * decay;
+            fish.squashX = 1 + Math.sin(fish.t * 25) * 0.045 * decay;
+            fish.squashY = 1 - Math.sin(fish.t * 25) * 0.04 * decay;
+            fish.hop = Math.abs(Math.sin(fish.t * 13)) * 0.22 * decay;
+            if (sp >= 1) {
+              fish.mode = "idle"; fish.hop = 0; fish.bend = 0; fish.wobble = 0;
+              fish.squashX = 1; fish.squashY = 1;
+              fish.idleTimer = fish.moveKind === "tease" ? rand(1.3, 1.9) : rand(2.2, 3.8);
+              fish.moveKind = "";
+            }
+          } else if (fish.mode === "dance") {
+            fish.danceT += dt;
+            var dp = clamp(fish.danceT / 0.55, 0, 1);
+            fish.x = fish.fromX + (W / 2 - fish.fromX) * easeOut(dp);
+            fish.y = fish.fromY + (652 - fish.fromY) * easeOut(dp);
+            fish.angle = angleLerp(fish.fromAngle, -0.16, easeOut(dp)) + Math.sin(fish.danceT * 5.4) * 0.11;
+            fish.hop = Math.abs(Math.sin(fish.danceT * 5.4)) * 0.85;
+            fish.bend = Math.sin(fish.danceT * 10.8) * 0.55;
+            fish.squashX = 1 + Math.sin(fish.danceT * 10.8) * 0.04;
+            fish.squashY = 1 - Math.sin(fish.danceT * 10.8) * 0.035;
+            fish.flipScale = Math.cos(fish.danceT * 2.7) >= 0 ? 1 : -1;
+            fish.flip = fish.flipScale;
+          } else {
+            /* 待机呼吸 */
+            fish.squashY = 1 + Math.sin(G.elapsed * 2.6) * 0.018;
+            fish.squashX = 1 - Math.sin(G.elapsed * 2.6) * 0.01;
+            fish.bend = Math.sin(G.elapsed * 1.7) * 0.13;
+            fish.wobble = 0;
+            fish.hop = Math.sin(G.elapsed * 2.4) * 0.04;
+            if (G.mode === "playing" && G.timeLeft <= 5.05) {
+              /* 最后五秒尾巴拍案板 */
+              fish.slapT += dt;
+              var slapPhase = fish.slapT * 9.5;
+              fish.hop = Math.abs(Math.sin(slapPhase)) * 0.5;
+              fish.bend = Math.sin(slapPhase) * 0.75;
+              fish.squashY = 1 + Math.sin(slapPhase) * 0.05;
+              var cycle = Math.floor(slapPhase / Math.PI);
+              if (cycle !== fish.slapCycle) {
+                fish.slapCycle = cycle;
+                sfx.slap();
+                var tail = fishLocalToWorld(-345, 55);
+                for (var j = 0; j < 2; j++) {
+                  spawnParticle({
+                    kind: "drop", x: tail.x + rand(-16, 16), y: tail.y + rand(-6, 14),
+                    vx: rand(-130, 130), vy: rand(-190, -60), g: 700,
+                    life: rand(0.3, 0.5), t: 0, size: rand(2.5, 5), color: "#cfeef7"
+                  });
+                }
+              }
+            } else if (G.mode === "playing" || G.mode === "ready") {
+              /* 停手两秒嘲讽 */
+              if (G.mode === "playing" && G.idleTauntArmed && !fish.tauntMode &&
+                  G.elapsed >= fish.coolUntil && G.timeLeft > 6 &&
+                  G.elapsed - knife.lastChopAt >= 2) {
+                startIdleTaunt();
+              }
+              /* 偶尔凑到刀边逗玩家 */
+              if (G.mode === "playing" && !fish.tauntMode && G.timeLeft > 7) {
+                G.teaseTimer -= dt;
+                if (G.teaseTimer <= 0) {
+                  G.teaseTimer = rand(6, 10.5);
+                  fishTease();
+                }
+              }
+              if (fish.mode === "idle" && !fish.tauntMode) {
+                fish.idleTimer -= dt;
+                if (fish.idleTimer <= 0) {
+                  if (Math.random() < 0.55) fishFlopIdle();
+                  else {
+                    fish.idleTimer = rand(1.8, 3.2);
+                    if (G.mode === "playing" && G.elapsed > taunt.until && Math.random() < 0.5) {
+                      say(pick(G.timeLeft < 11 ? TAUNTS_LATE : TAUNTS_IDLE));
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (fish.tauntMode) {
+            fish.tauntT += dt;
+            if (fish.tauntT >= fish.tauntDur) fish.tauntMode = null;
+          }
+          /* 叼烟冒烟 */
+          if (G.elapsed < fish.coolUntil) {
+            fish.smokeTimer -= dt;
+            if (fish.smokeTimer <= 0) {
+              fish.smokeTimer = 0.22;
+              var mouth = fishLocalToWorld(338, 6);
+              spawnParticle({
+                kind: "smoke", x: mouth.x, y: mouth.y,
+                vx: rand(-12, 20), vy: rand(-58, -38), g: -26,
+                life: rand(0.9, 1.5), t: 0, size: rand(5, 9), color: "#e8e8e8"
+              });
+            }
+          }
+
+          /* 菜刀粘手 紧跟手指 角度固定 lift 只管整把刀直上直下的高度 */
+          if (!(knife.active && knife.t < 0.52)) {
+            var followK = 1 - Math.exp(-dt / (knife.held ? 0.022 : 0.13));
+            knife.x += (knife.tx - knife.x) * followK;
+            knife.y += (knife.ty - knife.y) * followK;
+          }
+          var targetLift = knife.held ? 1 : 0.25;
+          if (!knife.active) knife.lift += (targetLift - knife.lift) * Math.min(1, dt * 16);
+          knife.press = Math.max(0, knife.press - dt * 7);
+          if (knife.active) {
+            knife.t += dt / 0.32;
+            var ct = knife.t;
+            /* 起手就动 直直往下切 越落越快 刃口砍到案板戛然而止顿住 再轻轻弹起来 */
+            if (ct < 0.3) {
+              var fp = ct / 0.3;
+              knife.lift = 1 - fp * (0.45 + 0.55 * fp);
+            } else if (ct < 0.52) {
+              knife.lift = 0;
+            } else {
+              var rp = (ct - 0.52) / 0.48;
+              knife.lift = targetLift * (1 - Math.pow(1 - rp, 3)) + Math.sin(rp * Math.PI) * 0.07;
+            }
+            if (!knife.impacted && ct >= 0.3) {
+              knife.impacted = true;
+              knife.press = 1;
+              knifeImpact();
+            }
+            if (pendingChop && ct >= 0.72) {
+              var pc = pendingChop; pendingChop = null;
+              knife.active = false;
+              chop(pc.x, pc.y);
+            } else if (ct >= 1) {
+              knife.active = false;
+              knife.lift = targetLift;
+            }
+          }
+          /* 按住拖动连砍 */
+          if (G.mode === "playing" && pointer.down && !knife.active &&
+              G.elapsed - knife.lastChopAt >= 0.3) {
+            chop(clamp(pointer.x, 36, W - 92), clamp(pointer.y, 196, H - 212));
+          }
+          /* 刀刃贴到鱼身 鱼就贴着刃口滑开 */
+          if (G.mode === "playing" && knife.held && pointer.inside && !knife.active &&
+              (fish.mode === "idle" || fish.mode === "settle") && G.elapsed >= knife.slipCooldownUntil &&
+              dist(knife.x, knife.y, knife.tx, knife.ty) < 60 &&
+              fishClearance(knife.x, knife.y) < 14) {
+            knife.slipCooldownUntil = G.elapsed + 0.35;
+            countDodge();
+            fishDodge(knife.x, knife.y, false);
+            if (Math.random() < 0.2 && G.elapsed > taunt.until) say(pick(TAUNTS_NEAR));
+          }
+
+          veggies.forEach(function (v) {
+            if (!v.alive) {
+              v.respawnT -= dt;
+              if (v.respawnT <= 0 && G.mode === "playing") { v.alive = true; v.pop = 0.01; }
+            } else if (v.pop < 1) {
+              v.pop = Math.min(1, v.pop + dt * 3.2);
+            }
+          });
+          for (var pi = particles.length - 1; pi >= 0; pi--) {
+            var pt = particles[pi];
+            pt.t += dt;
+            pt.vy += (pt.g || 700) * dt;
+            pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+            if (pt.rot !== undefined) pt.rot += (pt.vr || 0) * dt;
+            if (pt.t >= pt.life) { particles[pi] = particles[particles.length - 1]; particles.pop(); }
+          }
+          for (var fi = floatTexts.length - 1; fi >= 0; fi--) {
+            var ft = floatTexts[fi];
+            ft.t += dt; ft.y -= 58 * dt;
+            if (ft.t >= ft.life) { floatTexts[fi] = floatTexts[floatTexts.length - 1]; floatTexts.pop(); }
+          }
+          if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 24);
+        }
+
+        function fishLocalToWorld(lx, ly) {
+          var s = FISH_LEN / 720;
+          var x = lx * s, y = ly * s * fish.flipScale;
+          var c = Math.cos(fish.angle), sn = Math.sin(fish.angle);
+          return { x: fish.x + x * c - y * sn, y: fish.y + x * sn + y * c };
+        }
+
+        function drawSprite(name, cx, cy, w, rot, flipScale, alpha, flipX, squashY) {
+          var im = IMG[name];
+          if (!ready(im)) return;
+          var h = w * im.naturalHeight / im.naturalWidth;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot || 0);
+          ctx.scale(flipX || 1, (flipScale === undefined ? 1 : flipScale) * (squashY || 1));
+          if (alpha !== undefined) ctx.globalAlpha = alpha;
+          ctx.drawImage(im, -w / 2, -h / 2, w, h);
+          ctx.restore();
+        }
+        function drawShadow(name, cx, cy, w, rot, flipScale, alpha, ox, oy, flipX, grow) {
+          var spr = shadowSprite(name, Math.round(w / 24) * 24);
+          if (!spr) return;
+          var dw = w * (grow || 1), dh = dw * spr.h / spr.w;
+          ctx.save();
+          ctx.translate(cx + ox, cy + oy);
+          ctx.rotate(rot || 0);
+          ctx.scale(flipX || 1, flipScale === undefined ? 1 : flipScale);
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(spr.canvas, -dw / 2, -dh / 2, dw, dh);
+          ctx.restore();
+        }
+
+        /* 整刀重绘 侧面透视的窄长竖刀 不用宽刀面正对屏幕
+           左侧是竖直刃线 刃面磨亮 右侧是厚刀背
+           把手与刀身一体 经刀柄颈连在刀身下边
+           锚点在竖刃线正中 落刀时整把刀向下 竖刃线先接触案板
+           只合成一次 每帧贴图 不拖慢 */
+        var KNIFE_SPRITE_W = 96, KNIFE_SPRITE_H = 288;
+        var KNIFE_ANCHOR_X = 22, KNIFE_ANCHOR_Y = 92;
+        function knifeSprite() {
+          if (spriteCache.knife) return spriteCache.knife;
+          var c = document.createElement("canvas");
+          c.width = Math.round(KNIFE_SPRITE_W * viewScale);
+          c.height = Math.round(KNIFE_SPRITE_H * viewScale);
+          var g = c.getContext("2d");
+          g.setTransform(viewScale, 0, 0, viewScale, 0, 0);
+          g.lineJoin = "round"; g.lineCap = "round";
+
+          /* 把手先画 顶端伸进刀柄颈下面 连成一体 */
+          var wood = g.createLinearGradient(46, 0, 86, 0);
+          wood.addColorStop(0, "#7a4a2c");
+          wood.addColorStop(0.28, "#5d3520");
+          wood.addColorStop(0.62, "#4a2817");
+          wood.addColorStop(1, "#2e180d");
+          g.beginPath();
+          g.moveTo(50, 166);
+          g.lineTo(84, 166);
+          g.lineTo(86, 252);
+          g.quadraticCurveTo(86, 282, 68, 284);
+          g.quadraticCurveTo(50, 282, 49, 254);
+          g.closePath();
+          g.fillStyle = wood; g.fill();
+          g.strokeStyle = "rgba(24,12,5,0.75)"; g.lineWidth = 2; g.stroke();
+          /* 木纹 */
+          g.save(); g.clip();
+          g.strokeStyle = "rgba(30,16,8,0.4)"; g.lineWidth = 2.4;
+          [58, 66, 75].forEach(function (gx, i) {
+            g.beginPath();
+            g.moveTo(gx, 170);
+            g.bezierCurveTo(gx - 4 + i * 3, 205, gx + 4 - i * 2, 238, gx - 2, 282);
+            g.stroke();
+          });
+          g.strokeStyle = "rgba(255,205,160,0.28)"; g.lineWidth = 5;
+          g.beginPath(); g.moveTo(54, 172); g.lineTo(53, 276); g.stroke();
+          g.restore();
+          /* 铆钉 */
+          [204, 246].forEach(function (ry) {
+            var riv = g.createRadialGradient(64, ry - 2, 1, 67, ry, 8);
+            riv.addColorStop(0, "#f4f7f9"); riv.addColorStop(0.6, "#aeb8bf"); riv.addColorStop(1, "#6e7a82");
+            g.beginPath(); g.arc(67, ry, 6.4, 0, Math.PI * 2);
+            g.fillStyle = riv; g.fill();
+            g.strokeStyle = "rgba(30,20,12,0.55)"; g.lineWidth = 1.4; g.stroke();
+          });
+
+          /* 刀柄颈加护手 金属从刀身下端顺下来包住把手顶端 */
+          var neck = g.createLinearGradient(30, 0, 88, 0);
+          neck.addColorStop(0, "#c8d2d8"); neck.addColorStop(0.55, "#8e9aa2"); neck.addColorStop(1, "#5f6b73");
+          g.beginPath();
+          g.moveTo(34, 148);
+          g.lineTo(86, 148);
+          g.lineTo(88, 182);
+          g.quadraticCurveTo(88, 190, 80, 190);
+          g.lineTo(48, 190);
+          g.quadraticCurveTo(40, 190, 39, 182);
+          g.lineTo(36, 158);
+          g.closePath();
+          g.fillStyle = neck; g.fill();
+          g.strokeStyle = "rgba(38,46,52,0.7)"; g.lineWidth = 1.8; g.stroke();
+          g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(42, 154); g.lineTo(44, 184); g.stroke();
+
+          /* 窄长刀身 左刃右背 上端是刀尖前角 下端刀跟连着刀柄颈 */
+          function bladePath() {
+            g.beginPath();
+            g.moveTo(22, 24);                       /* 刃线顶端 */
+            g.quadraticCurveTo(24, 12, 38, 9);      /* 刀尖前角 */
+            g.lineTo(82, 6);                        /* 刀背顶端 */
+            g.quadraticCurveTo(88, 6, 88, 16);
+            g.lineTo(88, 156);                      /* 厚刀背右侧 */
+            g.lineTo(38, 162);                      /* 刀跟 */
+            g.quadraticCurveTo(24, 160, 22, 146);
+            g.quadraticCurveTo(19, 92, 22, 24);     /* 竖直刃线 微带弧度 */
+            g.closePath();
+          }
+          bladePath();
+          var steel = g.createLinearGradient(20, 0, 88, 0);
+          steel.addColorStop(0, "#eef3f6");
+          steel.addColorStop(0.3, "#cfd9de");
+          steel.addColorStop(0.62, "#a7b4bc");
+          steel.addColorStop(0.86, "#7e8b93");
+          steel.addColorStop(1, "#626e76");
+          g.fillStyle = steel; g.fill();
+
+          g.save(); bladePath(); g.clip();
+          /* 侧面透视的斜反光 */
+          g.fillStyle = "rgba(255,255,255,0.34)";
+          g.beginPath();
+          g.moveTo(34, 0); g.lineTo(58, 0); g.lineTo(40, 168); g.lineTo(24, 168);
+          g.closePath(); g.fill();
+          g.fillStyle = "rgba(70,84,94,0.22)";
+          g.beginPath();
+          g.moveTo(66, 0); g.lineTo(88, 0); g.lineTo(88, 168); g.lineTo(58, 168);
+          g.closePath(); g.fill();
+          /* 拉丝纹 沿刃线方向 */
+          g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = 1.2;
+          for (var bx = 38; bx <= 80; bx += 6) {
+            g.beginPath(); g.moveTo(bx, 8); g.lineTo(bx - 3, 160); g.stroke();
+          }
+          /* 厚刀背 右侧一条深色立面 */
+          var spine = g.createLinearGradient(76, 0, 88, 0);
+          spine.addColorStop(0, "rgba(96,108,116,0)");
+          spine.addColorStop(0.45, "rgba(84,96,104,0.75)");
+          spine.addColorStop(1, "rgba(52,62,70,0.95)");
+          g.fillStyle = spine; g.fillRect(76, 0, 12, 168);
+          g.strokeStyle = "rgba(255,255,255,0.5)"; g.lineWidth = 1.6;
+          g.beginPath(); g.moveTo(80, 8); g.lineTo(80, 156); g.stroke();
+          /* 竖直刃面 左侧磨亮的一条刃带 刃线在最左 */
+          var bevel = g.createLinearGradient(19, 0, 38, 0);
+          bevel.addColorStop(0, "#ffffff");
+          bevel.addColorStop(0.35, "#f2f7fa");
+          bevel.addColorStop(0.8, "rgba(205,219,227,0.85)");
+          bevel.addColorStop(1, "rgba(160,176,186,0)");
+          g.fillStyle = bevel; g.fillRect(18, 0, 20, 168);
+          g.strokeStyle = "rgba(96,112,122,0.65)"; g.lineWidth = 1.6;
+          g.beginPath();
+          g.moveTo(36, 14);
+          g.quadraticCurveTo(33, 92, 36, 158);
+          g.stroke();
+          g.restore();
+
+          bladePath();
+          g.strokeStyle = "rgba(42,52,60,0.8)"; g.lineWidth = 2; g.stroke();
+          /* 刃线本体 一条竖直亮线 */
+          g.strokeStyle = "#ffffff"; g.lineWidth = 3;
+          g.beginPath();
+          g.moveTo(22, 26);
+          g.quadraticCurveTo(19.5, 92, 22.5, 146);
+          g.stroke();
+
+          var sc = document.createElement("canvas");
+          sc.width = c.width; sc.height = c.height;
+          var sg = sc.getContext("2d");
+          sg.drawImage(c, 0, 0);
+          sg.globalCompositeOperation = "source-in";
+          sg.fillStyle = "#1a0d04";
+          sg.fillRect(0, 0, sc.width, sc.height);
+          var spr = { canvas: c, shadow: sc, w: KNIFE_SPRITE_W, h: KNIFE_SPRITE_H };
+          spriteCache.knife = spr;
+          return spr;
+        }
+
+        /* 鱼的局部坐标 眼睛约 (258,-42) 鱼嘴约 (338,8) */
+        function fishLocalCtx() {
+          var s = FISH_LEN / 720;
+          ctx.save();
+          ctx.translate(fish.x, fish.y - fish.hop * 16);
+          ctx.rotate(fish.angle + fish.wobble);
+          ctx.transform(1, fish.bend * 0.09, 0, 1, 0, 0);
+          ctx.scale(s * fish.squashX, s * fish.flipScale * fish.squashY);
+        }
+        function drawCoolProps() {
+          fishLocalCtx();
+          /* 墨镜 */
+          ctx.strokeStyle = "#14181d";
+          ctx.lineWidth = 15;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(246, -52);
+          ctx.lineTo(62, -98);
+          ctx.stroke();
+          ctx.fillStyle = "#10161d";
+          ctx.beginPath();
+          ctx.ellipse(262, -42, 53, 45, -0.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.75)";
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(234, -70);
+          ctx.lineTo(274, -22);
+          ctx.stroke();
+          /* 叼着的烟 */
+          ctx.save();
+          ctx.translate(332, 4);
+          ctx.rotate(0.3);
+          ctx.fillStyle = "#f4f1ea";
+          ctx.fillRect(0, -10, 112, 20);
+          ctx.fillStyle = "#e8a13a";
+          ctx.fillRect(0, -10, 28, 20);
+          ctx.fillStyle = "#8a8a8a";
+          ctx.fillRect(98, -10, 14, 20);
+          ctx.fillStyle = "#ff6a2a";
+          ctx.beginPath();
+          ctx.arc(116, 0, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          ctx.restore();
+        }
+        /* 布条蒙眼 红布条绕头一圈 背后打结飘带 */
+        function drawBlindfold() {
+          var p = clamp(fish.tauntT / fish.tauntDur, 0, 1);
+          var pop = p < 0.1 ? easeOut(p / 0.1) : (p > 0.92 ? clamp((1 - p) / 0.08, 0, 1) : 1);
+          fishLocalCtx();
+          ctx.globalAlpha = pop;
+          var flutter = Math.sin(G.elapsed * 9) * 14;
+          /* 飘带 */
+          ctx.fillStyle = "#c22f35";
+          ctx.beginPath();
+          ctx.moveTo(180, -88);
+          ctx.quadraticCurveTo(128, -118 + flutter, 92, -74 + flutter * 1.4);
+          ctx.quadraticCurveTo(128, -58, 180, -48);
+          ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(180, -70);
+          ctx.quadraticCurveTo(122, -52 - flutter, 88, -6 - flutter);
+          ctx.quadraticCurveTo(130, -14, 180, -28);
+          ctx.closePath(); ctx.fill();
+          /* 布条主体 */
+          ctx.fillStyle = "#d63a41";
+          ctx.save();
+          ctx.translate(240, -6);
+          ctx.rotate(0.06);
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(-51, -120, 102, 240, 36);
+          else ctx.rect(-51, -120, 102, 240);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.85)";
+          for (var i = -3; i <= 3; i++) {
+            ctx.beginPath();
+            ctx.arc((i % 2 ? -16 : 14), i * 32, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+          /* 结 */
+          ctx.fillStyle = "#c22f35";
+          ctx.beginPath();
+          ctx.ellipse(188, -72, 24, 19, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        /* 打哈欠 张嘴闭眼 */
+        function drawYawn() {
+          var p = clamp(fish.tauntT / fish.tauntDur, 0, 1);
+          var open = Math.sin(Math.min(p * 1.15, 1) * Math.PI);
+          fishLocalCtx();
+          /* 闭上的眼 */
+          ctx.strokeStyle = "rgba(30,26,20,0.9)";
+          ctx.lineWidth = 9;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.arc(262, -50, 29, Math.PI * 0.15, Math.PI * 0.85);
+          ctx.stroke();
+          /* 张开的嘴 */
+          ctx.fillStyle = "#7a4a3a";
+          ctx.beginPath();
+          ctx.ellipse(322, 10, 20 + open * 17, 11 + open * 38, 0.12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#4a1620";
+          ctx.beginPath();
+          ctx.ellipse(324, 10, 15 + open * 13, 8 + open * 32, 0.12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#d96a76";
+          ctx.beginPath();
+          ctx.ellipse(322, 18 + open * 20, 10 + open * 9, 5 + open * 11, 0.12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          if (open > 0.45) {
+            var mp = fishLocalToWorld(372, -58);
+            ctx.save();
+            ctx.globalAlpha = clamp((open - 0.45) * 1.8, 0, 0.95);
+            ctx.font = "900 34px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = "rgba(40,20,6,0.7)";
+            ctx.strokeText("哈～", mp.x, mp.y - open * 16);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("哈～", mp.x, mp.y - open * 16);
+            ctx.restore();
+          }
+        }
+        /* 厚实立体的短胖鲫鱼 只预合成一次 每帧贴图 不拖慢
+           鱼身收窄不铺满案板 厚度靠三层错位剪影的侧壁
+           背部暗 腹侧亮 肚子圆鼓 鳞片一层层压出来
+           局部坐标 眼睛约 (258,-42) 鱼嘴约 (338,8) 尾尖约 (-378,0) */
+        var FISH_SPRITE_W = 400, FISH_SPRITE_H = 280;
+        var fishSpriteCache = null;
+        function fishBodyPath(g) {
+          g.beginPath();
+          g.moveTo(348, 4);
+          g.bezierCurveTo(336, -46, 308, -88, 258, -124);
+          g.bezierCurveTo(184, -176, 80, -202, -10, -196);
+          g.bezierCurveTo(-110, -190, -205, -140, -252, -82);
+          g.bezierCurveTo(-278, -48, -282, -18, -280, 8);
+          g.bezierCurveTo(-282, 38, -268, 66, -238, 92);
+          g.bezierCurveTo(-170, 152, -70, 190, 30, 192);
+          g.bezierCurveTo(130, 194, 222, 156, 278, 98);
+          g.bezierCurveTo(316, 62, 340, 34, 348, 4);
+          g.closePath();
+        }
+        function fishTailPath(g) {
+          g.beginPath();
+          g.moveTo(-270, -46);
+          g.bezierCurveTo(-326, -92, -360, -122, -388, -146);
+          g.bezierCurveTo(-370, -84, -354, -38, -348, -2);
+          g.bezierCurveTo(-354, 40, -364, 92, -384, 140);
+          g.bezierCurveTo(-342, 108, -302, 76, -268, 56);
+          g.bezierCurveTo(-282, 20, -282, -16, -270, -46);
+          g.closePath();
+        }
+        function fishDorsalPath(g) {
+          g.beginPath();
+          g.moveTo(-222, -116);
+          g.lineTo(-198, -198); g.lineTo(-170, -182);
+          g.lineTo(-140, -230); g.lineTo(-110, -212);
+          g.lineTo(-76, -254); g.lineTo(-44, -234);
+          g.lineTo(-8, -264); g.lineTo(26, -240);
+          g.lineTo(62, -258); g.lineTo(94, -232);
+          g.lineTo(128, -240); g.lineTo(156, -210);
+          g.lineTo(182, -160);
+          g.quadraticCurveTo(84, -198, -18, -195);
+          g.quadraticCurveTo(-140, -190, -222, -116);
+          g.closePath();
+        }
+        function fishPecPath(g) {
+          g.beginPath();
+          g.moveTo(214, 36);
+          g.bezierCurveTo(168, 56, 132, 96, 116, 140);
+          g.bezierCurveTo(152, 144, 198, 118, 224, 80);
+          g.bezierCurveTo(234, 60, 230, 44, 214, 36);
+          g.closePath();
+        }
+        function fishSprite() {
+          if (fishSpriteCache) return fishSpriteCache;
+          var c = document.createElement("canvas");
+          c.width = FISH_SPRITE_W * 2;
+          c.height = FISH_SPRITE_H * 2;
+          var g = c.getContext("2d");
+          g.translate(FISH_SPRITE_W, FISH_SPRITE_H);
+          g.lineJoin = "round"; g.lineCap = "round";
+
+          /* 尾鳍 错位暗层垫出厚度 */
+          g.save(); g.translate(7, 11);
+          fishTailPath(g); g.fillStyle = "rgba(46,38,24,0.55)"; g.fill();
+          g.restore();
+          fishTailPath(g);
+          var tailGrad = g.createLinearGradient(-388, 0, -262, 0);
+          tailGrad.addColorStop(0, "#52432e");
+          tailGrad.addColorStop(0.55, "#7d6c4e");
+          tailGrad.addColorStop(1, "#a08a60");
+          g.fillStyle = tailGrad; g.fill();
+          g.save(); fishTailPath(g); g.clip();
+          g.strokeStyle = "rgba(40,32,18,0.4)"; g.lineWidth = 3;
+          for (var ti = 0; ti <= 10; ti++) {
+            var ty = -142 + ti * 28;
+            g.beginPath(); g.moveTo(-278, 2); g.quadraticCurveTo(-334, ty * 0.55, -390, ty); g.stroke();
+          }
+          g.strokeStyle = "rgba(255,240,205,0.16)"; g.lineWidth = 5;
+          g.beginPath(); g.moveTo(-282, -16); g.quadraticCurveTo(-332, -52, -374, -104); g.stroke();
+          g.restore();
+          fishTailPath(g);
+          g.strokeStyle = "rgba(38,30,17,0.65)"; g.lineWidth = 3.5; g.stroke();
+
+          /* 背鳍 立在背上 膜面带鳍条 */
+          fishDorsalPath(g);
+          var dorsalGrad = g.createLinearGradient(0, -266, 0, -150);
+          dorsalGrad.addColorStop(0, "#5d4c33");
+          dorsalGrad.addColorStop(0.6, "#7d6845");
+          dorsalGrad.addColorStop(1, "#9a8258");
+          g.fillStyle = dorsalGrad; g.fill();
+          g.save(); fishDorsalPath(g); g.clip();
+          g.strokeStyle = "rgba(34,27,16,0.45)"; g.lineWidth = 3;
+          for (var di = 0; di <= 13; di++) {
+            var dx = -205 + di * 28;
+            g.beginPath(); g.moveTo(dx, -158); g.lineTo(dx - 16, -268); g.stroke();
+          }
+          g.strokeStyle = "rgba(255,240,205,0.2)"; g.lineWidth = 6;
+          g.beginPath(); g.moveTo(-190, -168); g.quadraticCurveTo(-60, -232, 130, -202); g.stroke();
+          g.restore();
+          fishDorsalPath(g);
+          g.strokeStyle = "rgba(36,29,17,0.6)"; g.lineWidth = 3.5; g.stroke();
+
+          /* 臀鳍和腹鳍 从肚子下面伸出来 */
+          g.beginPath();
+          g.moveTo(-230, 90);
+          g.quadraticCurveTo(-212, 182, -150, 218);
+          g.quadraticCurveTo(-122, 162, -114, 124);
+          g.quadraticCurveTo(-172, 116, -230, 90);
+          g.closePath();
+          g.fillStyle = "#6e5c40"; g.fill();
+          g.strokeStyle = "rgba(38,30,17,0.55)"; g.lineWidth = 3; g.stroke();
+          g.beginPath();
+          g.moveTo(122, 164);
+          g.quadraticCurveTo(100, 224, 50, 244);
+          g.quadraticCurveTo(46, 192, 72, 154);
+          g.quadraticCurveTo(98, 150, 120, 166);
+          g.closePath();
+          g.fillStyle = "#7d6a4a"; g.fill();
+          g.strokeStyle = "rgba(38,30,17,0.55)"; g.lineWidth = 3; g.stroke();
+
+          /* 鱼身侧壁 两层错位剪影 像一块厚肉压在案板上 */
+          g.save(); g.translate(16, 27);
+          fishBodyPath(g); g.fillStyle = "#2e2718"; g.fill();
+          g.restore();
+          g.save(); g.translate(8, 14);
+          fishBodyPath(g); g.fillStyle = "#4c4130"; g.fill();
+          g.restore();
+
+          /* 主鱼身 背暗腹亮 中间鼓起来 */
+          fishBodyPath(g);
+          var bodyGrad = g.createLinearGradient(0, -205, 0, 200);
+          bodyGrad.addColorStop(0, "#453d2b");
+          bodyGrad.addColorStop(0.28, "#6f6247");
+          bodyGrad.addColorStop(0.5, "#9c8c64");
+          bodyGrad.addColorStop(0.72, "#bfb088");
+          bodyGrad.addColorStop(0.9, "#d9cba4");
+          bodyGrad.addColorStop(1, "#a08a5e");
+          g.fillStyle = bodyGrad; g.fill();
+
+          g.save(); fishBodyPath(g); g.clip();
+          /* 鳞片 一排排压叠 背上深 肚子上淡 */
+          for (var row = 0; row < 12; row++) {
+            var sy = -170 + row * 32;
+            var darkA = sy > 95 ? 0.16 : 0.32;
+            for (var sx = -268 + (row % 2) * 21; sx <= 210; sx += 42) {
+              g.strokeStyle = "rgba(46,38,20," + darkA + ")";
+              g.lineWidth = 3.8;
+              g.beginPath(); g.arc(sx, sy, 23, Math.PI * 0.06, Math.PI * 0.94); g.stroke();
+              g.strokeStyle = "rgba(255,248,225," + (darkA * 0.6) + ")";
+              g.lineWidth = 2.6;
+              g.beginPath(); g.arc(sx, sy - 5, 23, Math.PI * 0.14, Math.PI * 0.86); g.stroke();
+            }
+          }
+          /* 背部压暗 腹侧提亮 明暗分层 */
+          var backShade = g.createLinearGradient(0, -210, 0, -30);
+          backShade.addColorStop(0, "rgba(28,25,15,0.55)");
+          backShade.addColorStop(1, "rgba(28,25,15,0)");
+          g.fillStyle = backShade; g.fillRect(-360, -215, 720, 190);
+          var bellyShade = g.createLinearGradient(0, 60, 0, 205);
+          bellyShade.addColorStop(0, "rgba(255,250,230,0)");
+          bellyShade.addColorStop(0.62, "rgba(255,250,230,0.34)");
+          bellyShade.addColorStop(1, "rgba(96,80,50,0.42)");
+          g.fillStyle = bellyShade; g.fillRect(-360, 55, 720, 155);
+          /* 肚子鼓起来的高光 */
+          var bulge = g.createRadialGradient(-18, 6, 30, -18, 6, 265);
+          bulge.addColorStop(0, "rgba(255,252,235,0.17)");
+          bulge.addColorStop(0.55, "rgba(255,252,235,0.06)");
+          bulge.addColorStop(1, "rgba(255,252,235,0)");
+          g.fillStyle = bulge; g.fillRect(-360, -215, 720, 430);
+          /* 脸颊和额头 */
+          var cheek = g.createRadialGradient(262, 26, 12, 262, 26, 105);
+          cheek.addColorStop(0, "rgba(122,102,64,0.4)");
+          cheek.addColorStop(1, "rgba(122,102,64,0)");
+          g.fillStyle = cheek; g.fillRect(150, -130, 220, 260);
+          var brow = g.createRadialGradient(268, -92, 10, 268, -92, 110);
+          brow.addColorStop(0, "rgba(40,34,20,0.5)");
+          brow.addColorStop(1, "rgba(40,34,20,0)");
+          g.fillStyle = brow; g.fillRect(150, -215, 230, 220);
+          /* 湿润反光 */
+          g.save();
+          g.translate(-30, -52); g.rotate(-0.13);
+          var sheen = g.createRadialGradient(0, 0, 10, 0, 0, 230);
+          sheen.addColorStop(0, "rgba(255,255,255,0.2)");
+          sheen.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = sheen;
+          g.beginPath(); g.ellipse(0, 0, 230, 52, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+          /* 边缘收暗 鱼身往下弯的曲面 */
+          fishBodyPath(g);
+          g.strokeStyle = "rgba(34,27,15,0.32)"; g.lineWidth = 38; g.stroke();
+          fishBodyPath(g);
+          g.strokeStyle = "rgba(22,17,9,0.28)"; g.lineWidth = 15; g.stroke();
+          g.restore();
+
+          fishBodyPath(g);
+          g.strokeStyle = "rgba(36,29,16,0.7)"; g.lineWidth = 3.5; g.stroke();
+
+          /* 侧线 */
+          g.save();
+          g.setLineDash([11, 9]);
+          g.strokeStyle = "rgba(58,48,28,0.4)"; g.lineWidth = 4;
+          g.beginPath();
+          g.moveTo(186, -16);
+          g.bezierCurveTo(60, 2, -140, 2, -258, -6);
+          g.stroke();
+          g.restore();
+
+          /* 鳃盖 */
+          g.strokeStyle = "rgba(255,246,220,0.3)"; g.lineWidth = 5;
+          g.beginPath();
+          g.moveTo(186, -110);
+          g.bezierCurveTo(226, -58, 226, 42, 180, 110);
+          g.stroke();
+          g.strokeStyle = "rgba(44,36,20,0.5)"; g.lineWidth = 6;
+          g.beginPath();
+          g.moveTo(200, -114);
+          g.bezierCurveTo(240, -60, 240, 42, 194, 112);
+          g.stroke();
+
+          /* 胸鳍 贴在鱼身侧面翘起来 底下有影 */
+          g.save(); g.translate(8, 11);
+          fishPecPath(g); g.fillStyle = "rgba(32,25,13,0.38)"; g.fill();
+          g.restore();
+          fishPecPath(g);
+          var pecGrad = g.createLinearGradient(224, 40, 116, 142);
+          pecGrad.addColorStop(0, "#a38a5c");
+          pecGrad.addColorStop(1, "#6e5a3c");
+          g.fillStyle = pecGrad; g.fill();
+          g.save(); fishPecPath(g); g.clip();
+          g.strokeStyle = "rgba(36,28,15,0.45)"; g.lineWidth = 3;
+          [[128, 132], [152, 138], [182, 128], [206, 104], [220, 74]].forEach(function (pt) {
+            g.beginPath(); g.moveTo(214, 46); g.lineTo(pt[0], pt[1]); g.stroke();
+          });
+          g.restore();
+          fishPecPath(g);
+          g.strokeStyle = "rgba(36,28,15,0.6)"; g.lineWidth = 3; g.stroke();
+
+          /* 眼睛 鼓出来带高光 */
+          g.beginPath(); g.arc(262, -42, 28, 0, Math.PI * 2);
+          g.fillStyle = "#96793f"; g.fill();
+          g.beginPath(); g.arc(262, -42, 21, 0, Math.PI * 2);
+          g.fillStyle = "#241c10"; g.fill();
+          g.beginPath(); g.arc(262, -42, 12.5, 0, Math.PI * 2);
+          g.fillStyle = "#0d0a06"; g.fill();
+          g.beginPath(); g.arc(254, -51, 6.5, 0, Math.PI * 2);
+          g.fillStyle = "rgba(255,255,255,0.95)"; g.fill();
+          g.beginPath(); g.arc(270, -32, 3, 0, Math.PI * 2);
+          g.fillStyle = "rgba(255,255,255,0.55)"; g.fill();
+          g.strokeStyle = "rgba(34,27,15,0.75)"; g.lineWidth = 7;
+          g.beginPath(); g.arc(262, -46, 29, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+
+          /* 鼻孔和嘴唇 */
+          g.beginPath(); g.arc(303, -35, 4.5, 0, Math.PI * 2);
+          g.fillStyle = "rgba(40,32,18,0.65)"; g.fill();
+          g.strokeStyle = "rgba(52,40,22,0.8)"; g.lineWidth = 5.5;
+          g.beginPath();
+          g.moveTo(320, -9);
+          g.quadraticCurveTo(347, -1, 346, 8);
+          g.quadraticCurveTo(345, 20, 318, 28);
+          g.stroke();
+          g.strokeStyle = "rgba(255,244,214,0.4)"; g.lineWidth = 3.5;
+          g.beginPath();
+          g.moveTo(324, 33);
+          g.quadraticCurveTo(341, 29, 345, 18);
+          g.stroke();
+
+          var sc = document.createElement("canvas");
+          sc.width = c.width; sc.height = c.height;
+          var sg = sc.getContext("2d");
+          sg.drawImage(c, 0, 0);
+          sg.globalCompositeOperation = "source-in";
+          sg.fillStyle = "#1a0d04";
+          sg.fillRect(0, 0, sc.width, sc.height);
+          fishSpriteCache = { canvas: c, shadow: sc, w: FISH_SPRITE_W, h: FISH_SPRITE_H };
+          return fishSpriteCache;
+        }
+        function drawFishSprite(alpha, ox, oy) {
+          var spr = fishSprite();
+          var grow = 1 + fish.hop * 0.05;
+          ctx.save();
+          if (alpha !== undefined) ctx.globalAlpha = alpha;
+          ctx.translate(fish.x + (ox || 0), fish.y - fish.hop * 16 + (oy || 0));
+          ctx.rotate(fish.angle + fish.wobble);
+          ctx.transform(1, fish.bend * 0.09, 0, 1, 0, 0);
+          var fs = Math.abs(fish.flipScale) < 0.06 ? 0.06 * (fish.flipScale < 0 ? -1 : 1) : fish.flipScale;
+          ctx.scale(fish.squashX, fs * fish.squashY);
+          ctx.drawImage(spr.canvas, -spr.w * grow / 2, -spr.h * grow / 2, spr.w * grow, spr.h * grow);
+          ctx.restore();
+        }
+        /* 接触阴影贴着案板 鱼跳起来影子只变淡变散 不跟着飞 */
+        function drawFishShadow(alpha, ox, oy) {
+          var spr = fishSprite();
+          var grow = 1 + fish.hop * 0.05;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(fish.x + ox, fish.y + oy);
+          ctx.rotate(fish.angle + fish.wobble);
+          ctx.transform(1, fish.bend * 0.09, 0, 1, 0, 0);
+          var fs = Math.abs(fish.flipScale) < 0.06 ? 0.06 * (fish.flipScale < 0 ? -1 : 1) : fish.flipScale;
+          ctx.scale(fish.squashX, fs * fish.squashY);
+          ctx.drawImage(spr.shadow, -spr.w * grow / 2, -spr.h * grow / 2, spr.w * grow, spr.h * grow);
+          ctx.restore();
+        }
+        /* 案板的脸 立起来时才露出来 */
+        function drawBoardFace() {
+          var lift = clamp(G.boardLift, 0, 1);
+          if (lift < 0.04) return;
+          ctx.save();
+          ctx.globalAlpha = lift;
+          /* 眼睛 */
+          [[292, 396], [428, 396]].forEach(function (eye) {
+            ctx.fillStyle = "#fff8ec";
+            ctx.beginPath();
+            ctx.ellipse(eye[0], eye[1], 37, 44, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(46,26,12,0.85)";
+            ctx.lineWidth = 6;
+            ctx.stroke();
+            ctx.fillStyle = "#241407";
+            ctx.beginPath();
+            ctx.arc(eye[0] + 5, eye[1] + 15, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(eye[0] + 10, eye[1] + 9, 5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          /* 挑起的眉毛 */
+          ctx.strokeStyle = "#2e1a0c";
+          ctx.lineWidth = 13;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(248, 340); ctx.lineTo(330, 362); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(472, 340); ctx.lineTo(390, 362); ctx.stroke();
+          /* 说话的嘴 */
+          var talk = 0.55 + Math.abs(Math.sin(G.elapsed * 7.5)) * 0.45;
+          ctx.fillStyle = "#3a1e0d";
+          ctx.beginPath();
+          ctx.ellipse(360, 498, 56, 20 + talk * 26, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#c65b5b";
+          ctx.beginPath();
+          ctx.ellipse(360, 512 + talk * 8, 34, 10 + talk * 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        function drawBoardBubble() {
+          var lift = clamp(G.boardLift, 0, 1);
+          if (lift < 0.5) return;
+          var pop = easeOut(clamp((lift - 0.5) / 0.4, 0, 1));
+          ctx.save();
+          ctx.globalAlpha = pop;
+          ctx.translate(W / 2, 318);
+          ctx.scale(0.7 + pop * 0.3, 0.7 + pop * 0.3);
+          ctx.fillStyle = "rgba(30,16,6,0.4)";
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(-238, -58, 476, 132, 34);
+          else ctx.rect(-238, -58, 476, 132);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,252,246,0.98)";
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(-238, -66, 476, 132, 34);
+          else ctx.rect(-238, -66, 476, 132);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-18, 62); ctx.lineTo(8, 104); ctx.lineTo(34, 62);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#33302a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = "900 47px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          ctx.fillText("你会不会玩儿？！", 0, -20);
+          ctx.font = "800 26px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          ctx.fillStyle = "#8a6a45";
+          ctx.fillText("五局了 一刀都没中", 0, 32);
+          ctx.restore();
+        }
+
+        function drawTaunt() {
+          if (G.elapsed > taunt.until || !taunt.text) return;
+          var head = fishLocalToWorld(285, -185);
+          ctx.font = "800 27px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          var tw = taunt.width || 120;
+          var bw = tw + 34, bh = 46;
+          var bx = clamp(head.x - bw / 2, 12, W - bw - 12);
+          var by = clamp(head.y - bh - 26, 196, H - 240);
+          var age = G.elapsed - taunt.born;
+          var scale = age < 0.16 ? 0.7 + easeOut(age / 0.16) * 0.3 : 1;
+          var alpha = clamp((taunt.until - G.elapsed) / 0.25, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(bx + bw / 2, by + bh / 2);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = "rgba(30,16,6,0.35)";
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(-bw / 2, -bh / 2 + 5, bw, bh, 23);
+          else ctx.rect(-bw / 2, -bh / 2 + 5, bw, bh);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,252,246,0.96)";
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 23);
+          else ctx.rect(-bw / 2, -bh / 2, bw, bh);
+          ctx.fill();
+          ctx.beginPath();
+          var tailX = clamp(head.x - (bx + bw / 2), -bw / 2 + 24, bw / 2 - 24);
+          ctx.moveTo(tailX - 10, bh / 2 - 3);
+          ctx.lineTo(tailX + 4, bh / 2 + 15);
+          ctx.lineTo(tailX + 14, bh / 2 - 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#33302a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(taunt.text, 0, 2);
+          ctx.restore();
+        }
+
+        function draw() {
+          ctx.save();
+          if (G.shake > 0 && !reducedMotion) {
+            ctx.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
+          }
+          /* 案板 平时铺满画面 彩蛋时抬起头来 */
+          var lift = clamp(G.boardLift, 0, 1);
+          if (lift > 0.003) {
+            ctx.save();
+            ctx.fillStyle = "rgba(8,4,2," + (0.5 * lift) + ")";
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(6, H - 128 - lift * 10, W - 12, 120, 26);
+            else ctx.rect(6, H - 128, W - 12, 120);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.save();
+          if (lift > 0.003) {
+            ctx.translate(W / 2, H + 26);
+            ctx.rotate(Math.sin(G.elapsed * 2.3) * 0.015 * lift);
+            ctx.scale(1 + 0.05 * lift, 1 - 0.165 * lift);
+            ctx.translate(-W / 2, -(H + 26) - lift * 56);
+          }
+          ctx.drawImage(boardLayer, 0, 0, W, H);
+          drawBoardFace();
+          ctx.restore();
+          /* 板上的一切随案板倾斜往下滑一点 */
+          ctx.save();
+          if (lift > 0.003) ctx.translate(0, lift * 34);
+          /* 刀痕水痕都在固定层里 一贴了事 */
+          if (marksPainted > 0) ctx.drawImage(marksLayer, 0, 0, W, H);
+          /* 配料 */
+          for (var vi2 = 0; vi2 < veggies.length; vi2++) {
+            var v = veggies[vi2];
+            if (!v.alive) continue;
+            var spr = vegSprite(v);
+            if (!spr) continue;
+            var pop = v.pop < 1 ? 0.4 + easeOut(v.pop) * 0.6 : 1;
+            ctx.drawImage(spr.canvas, v.x - spr.w * pop / 2, v.y - spr.h * pop / 2, spr.w * pop, spr.h * pop);
+          }
+          /* 鱼 接触阴影贴紧案板压在肚子底下 滑开时带残影 */
+          ctx.fillStyle = "rgba(20,10,4," + clamp(0.17 - fish.hop * 0.07, 0.06, 0.19) + ")";
+          ctx.beginPath();
+          ctx.ellipse(fish.x + 6, fish.y + 64 + fish.hop * 10,
+            134 * (1 - fish.hop * 0.1), 29 * (1 - fish.hop * 0.18),
+            fish.angle, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(20,10,4," + clamp(0.24 - fish.hop * 0.09, 0.08, 0.26) + ")";
+          ctx.beginPath();
+          ctx.ellipse(fish.x + 6, fish.y + 62 + fish.hop * 10,
+            112 * (1 - fish.hop * 0.1), 21 * (1 - fish.hop * 0.18),
+            fish.angle, 0, Math.PI * 2);
+          ctx.fill();
+          drawFishShadow(clamp(0.32 - fish.hop * 0.13, 0.13, 0.34),
+            5 + fish.hop * 12, 8 + fish.hop * 15);
+          if (fish.mode === "dash" && !reducedMotion) {
+            var vx = fish.toX - fish.fromX, vy = fish.toY - fish.fromY;
+            drawFishSprite(0.13, -vx * 0.07, -vy * 0.07);
+          }
+          drawFishSprite(1, 0, 0);
+          if (fish.tauntMode === "blindfold") drawBlindfold();
+          else if (fish.tauntMode === "yawn") drawYawn();
+          else if (G.elapsed < fish.coolUntil) drawCoolProps();
+          /* 窄长竖刀 刃线竖直 把手一体连在下边
+             落刀整把刀向下平移 竖刃线先接触案板 */
+          var kSpr = knifeSprite();
+          if (kSpr) {
+            var kLiftY = knife.lift * 44;
+            var kX = knife.x - KNIFE_ANCHOR_X;
+            var kY = knife.y - KNIFE_ANCHOR_Y - kLiftY + knife.press * 2;
+            /* 抬得越高影子偏得越远越淡 刃口落到案板影子收紧变深 */
+            ctx.save();
+            ctx.globalAlpha = 0.34 - knife.lift * 0.16;
+            ctx.drawImage(kSpr.shadow,
+              kX + 8 + knife.lift * 26, kY + kLiftY + 10 + knife.lift * 22,
+              kSpr.w, kSpr.h);
+            ctx.restore();
+            ctx.drawImage(kSpr.canvas, kX, kY, kSpr.w, kSpr.h);
+          }
+          /* 竖刃线砍进案板那一下 沿刃线亮一条竖线 */
+          if (knife.press > 0.03) {
+            ctx.save();
+            ctx.globalAlpha = 0.55 * knife.press;
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 3;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(knife.x, knife.y - KNIFE_EDGE_HALF + 4 - knife.lift * 44 + knife.press * 2);
+            ctx.lineTo(knife.x, knife.y + KNIFE_EDGE_HALF - 4 - knife.lift * 44 + knife.press * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          /* 粒子 */
+          particles.forEach(function (pt) {
+            var a = clamp(1 - pt.t / pt.life, 0, 1);
+            ctx.save();
+            ctx.globalAlpha = pt.kind === "smoke" ? a * 0.4 : a;
+            ctx.translate(pt.x, pt.y);
+            if (pt.kind === "ring") {
+              ctx.rotate(pt.rot || 0);
+              ctx.strokeStyle = pt.color;
+              ctx.lineWidth = pt.size * 0.42;
+              ctx.beginPath();
+              ctx.arc(0, 0, pt.size * 0.62, 0, Math.PI * 2);
+              ctx.stroke();
+            } else if (pt.kind === "smoke") {
+              ctx.fillStyle = pt.color;
+              ctx.beginPath();
+              ctx.arc(0, 0, pt.size * (1 + pt.t * 1.6), 0, Math.PI * 2);
+              ctx.fill();
+            } else if (pt.kind === "drop") {
+              ctx.fillStyle = pt.color;
+              ctx.beginPath();
+              ctx.ellipse(0, 0, pt.size * 0.7, pt.size * 1.25, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.rotate(pt.rot || 0);
+              ctx.fillStyle = pt.color;
+              ctx.fillRect(-pt.size / 2, -pt.size / 2, pt.size, pt.size * 0.78);
+            }
+            ctx.restore();
+          });
+          /* 飘字 */
+          floatTexts.forEach(function (ft) {
+            var a = clamp(1 - ft.t / ft.life, 0, 1);
+            ctx.save();
+            ctx.globalAlpha = a;
+            ctx.font = "900 " + ft.size + "px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = "rgba(40,20,6,0.75)";
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+          });
+          drawTaunt();
+          ctx.restore();
+          drawBoardBubble();
+          ctx.restore();
+        }
+
+        var lastTs = 0;
+        function frame(ts) {
+          var dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+          lastTs = ts;
+          update(dt);
+          draw();
+          requestAnimationFrame(frame);
+        }
+        fitCanvas();
+        resetRound();
+        requestAnimationFrame(frame);
+
+        function toGame(e) {
+          var rect = canvas.getBoundingClientRect();
+          return {
+            x: (e.clientX - rect.left) / rect.width * W,
+            y: (e.clientY - rect.top) / rect.height * H
+          };
+        }
+        canvas.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          ensureAudio();
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          var p = toGame(e);
+          pointer.x = p.x; pointer.y = p.y;
+          pointer.inside = true; pointer.down = true;
+          if (G.mode === "playing") {
+            chop(clamp(p.x, 36, W - 92), clamp(p.y, 196, H - 212));
+          }
+        });
+        canvas.addEventListener("pointermove", function (e) {
+          var p = toGame(e);
+          pointer.x = p.x; pointer.y = p.y;
+          pointer.inside = true;
+          if (G.mode === "playing") {
+            knife.tx = clamp(p.x, 36, W - 92);
+            knife.ty = clamp(p.y, 196, H - 212);
+            knife.held = true;
+          }
+        });
+        function pointerEnd() { pointer.down = false; }
+        canvas.addEventListener("pointerup", pointerEnd);
+        canvas.addEventListener("pointercancel", pointerEnd);
+        canvas.addEventListener("pointerleave", function () {
+          pointer.inside = false;
+          pointer.down = false;
+        });
+        canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        document.getElementById("againBtn").addEventListener("click", startGame);
+        document.getElementById("restartBtn").addEventListener("click", function () {
+          ensureAudio();
+          startGame();
+        });
+        var soundBtn = document.getElementById("soundBtn");
+        soundBtn.addEventListener("click", function () {
+          ensureAudio();
+          muted = !muted;
+          document.getElementById("soundOnIcon").style.display = muted ? "none" : "";
+          document.getElementById("soundOffIcon").style.display = muted ? "" : "none";
+          soundBtn.setAttribute("aria-label", muted ? "打开声音" : "关闭声音");
+        });
+      })();
+    </script>
+  </body>
+</html>
